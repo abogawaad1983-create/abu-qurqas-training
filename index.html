@@ -1,0 +1,1340 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f5132" />
+  <link rel="manifest" href="./manifest.json" />
+
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="وحدات التدريب" />
+  <title>تطبيق وحدات التدريب – إدارة أبو قرقاص التعليمية</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --brand: #0f5132;
+      --brand-light: #157347;
+      --brand-soft: #e8f5ee;
+      --accent: #d97706;
+    }
+    body {
+      font-family: 'Cairo', 'Segoe UI', Tahoma, Arial, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .tab-active {
+      background-color: var(--brand);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(15, 81, 50, 0.2);
+    }
+    .badge-approved { background: #dcfce7; color: #166534; }
+    .badge-pending { background: #fef3c7; color: #92400e; }
+    .badge-revision { background: #fee2e2; color: #991b1b; }
+    .fade-in { animation: fadeIn 0.2s ease-out; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .safe-pb { padding-bottom: env(safe-area-inset-bottom, 0px); }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-[#0f5132] text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-3 flex-wrap">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-amber-400/20 border border-amber-300/40 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6 text-amber-300" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 3L2 8l10 5 10-5-10-5zm-6 7.5V15c0 2.2 2.7 4 6 4s6-1.8 6-4v-4.5l-6 3-6-3zm14-.5v5.5a1 1 0 102 0V9.5l-2 .5z"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-extrabold leading-tight truncate">وحدات التدريب – إدارة أبو قرقاص التعليمية</h1>
+          <p class="text-[11px] sm:text-xs text-emerald-100 truncate">جزء من البوابة الرقمية الذكية لقسم التدريب • تطبيق ويب وموبايل</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="installAppBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold text-xs transition cursor-pointer">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <span>تثبيت التطبيق</span>
+        </button>
+
+        <div class="bg-emerald-950/50 p-1 rounded-xl flex items-center text-xs font-bold border border-emerald-700/60">
+          <button id="modeSchoolBtn" type="button" class="px-2.5 sm:px-3 py-1.5 rounded-lg transition cursor-pointer bg-white text-[#0f5132]">بوابة المدرسة</button>
+          <button id="modeAdminBtn" type="button" class="px-2.5 sm:px-3 py-1.5 rounded-lg transition cursor-pointer text-emerald-100 hover:text-white">قسم التدريب</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-5 pb-24 md:pb-10">
+
+    <!-- Connection Banner -->
+    <div id="modeBanner" class="mb-5 rounded-xl bg-amber-50 border border-amber-200 px-4 py-2.5 flex items-center justify-between gap-3 text-xs sm:text-sm text-amber-900">
+      <div class="flex items-center gap-2">
+        <i data-lucide="info" class="w-4 h-4 text-amber-600 shrink-0"></i>
+        <span id="modeBannerText">وضع المعاينة التجريبي (بيانات نماذج محفوظة داخل المتصفح). للربط الفعلي مع ملف Google Sheets الخاص بالبوابة، افتح تبويب <strong>إعدادات الربط</strong> في لوحة قسم التدريب.</span>
+      </div>
+      <span id="syncStatusPill" class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[11px] shrink-0">محلي</span>
+    </div>
+
+    <!-- ================= SCHOOL PORTAL VIEW ================= -->
+    <section id="schoolView" class="space-y-5 fade-in">
+      <!-- School Selector Bar -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5">
+        <div class="flex flex-col md:flex-row md:items-end gap-3 justify-between">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1">
+            <div>
+              <label for="schoolStageFilter" class="block text-xs font-bold text-slate-600 mb-1">المرحلة التعليمية</label>
+              <select id="schoolStageFilter" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-slate-50 focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                <option value="الكل">جميع المراحل</option>
+                <option value="ابتدائي">ابتدائي</option>
+                <option value="إعدادي">إعدادي</option>
+                <option value="ثانوي عام">ثانوي عام</option>
+                <option value="تعليم فني">تعليم فني</option>
+              </select>
+            </div>
+            <div>
+              <label for="activeSchoolSelect" class="block text-xs font-bold text-slate-600 mb-1">اختر مدرستك (وحدة التدريب)</label>
+              <select id="activeSchoolSelect" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-slate-50 focus:outline-none focus:ring-2 focus:ring-emerald-600"></select>
+            </div>
+          </div>
+          <div id="schoolInfoSummary" class="rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-2 text-xs text-emerald-900 min-w-[210px]">
+            <!-- populated by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- School Desktop Tabs -->
+      <div class="hidden md:flex items-center gap-2 bg-white p-1.5 rounded-2xl border border-slate-200 shadow-sm w-fit">
+        <button data-school-tab="instructions" type="button" class="school-tab-btn tab-active px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition cursor-pointer">
+          <i data-lucide="megaphone" class="w-4 h-4"></i>
+          <span>التعليمات والنشرات</span>
+          <span id="unreadBadgeDesktop" class="px-1.5 py-0.5 text-[11px] rounded-full bg-amber-400 text-slate-900 font-extrabold">0</span>
+        </button>
+        <button data-school-tab="submit" type="button" class="school-tab-btn px-4 py-2 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100 flex items-center gap-2 transition cursor-pointer">
+          <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+          <span>إرسال تشكيل / خطة / تقرير</span>
+        </button>
+        <button data-school-tab="history" type="button" class="school-tab-btn px-4 py-2 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100 flex items-center gap-2 transition cursor-pointer">
+          <i data-lucide="file-check-2" class="w-4 h-4"></i>
+          <span>تسليماتي وإيصالاتي</span>
+        </button>
+      </div>
+
+      <!-- School Tab: Instructions -->
+      <div id="schoolTabInstructions" class="space-y-4 fade-in">
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-extrabold text-slate-800">مركز التعليمات والتوجيهات الرسمية</h2>
+          <span class="text-xs text-slate-500">اضغط «تم الاطّلاع» لإبلاغ قسم التدريب</span>
+        </div>
+        <div id="schoolInstructionsList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </div>
+
+      <!-- School Tab: Submit Document -->
+      <div id="schoolTabSubmit" class="hidden space-y-4 fade-in">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+            <div>
+              <h2 class="text-lg font-extrabold text-slate-800">إرسال مستندات وحدة التدريب</h2>
+              <p class="text-xs text-slate-500 mt-0.5">اختر نوع المستند، أدخل الملخص وأرفق صورة واضحة أو ملف PDF ليصدر لك إيصال استلام فوري.</p>
+            </div>
+            <div class="flex gap-1.5 bg-slate-100 p-1 rounded-xl text-xs font-bold">
+              <button data-doc-type="تشكيل سنوي" type="button" class="doc-type-btn px-3 py-1.5 rounded-lg bg-[#0f5132] text-white transition cursor-pointer">التشكيل</button>
+              <button data-doc-type="خطة" type="button" class="doc-type-btn px-3 py-1.5 rounded-lg text-slate-600 hover:bg-white transition cursor-pointer">الخطة</button>
+              <button data-doc-type="تقرير شهري" type="button" class="doc-type-btn px-3 py-1.5 rounded-lg text-slate-600 hover:bg-white transition cursor-pointer">التقرير الشهري</button>
+            </div>
+          </div>
+
+          <form id="submissionForm" class="space-y-4">
+            <input type="hidden" id="docTypeInput" value="تشكيل سنوي" />
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label for="periodInput" class="block text-xs font-bold text-slate-700 mb-1">الشهر / الفترة</label>
+                <select id="periodInput" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                  <option value="2026-12">ديسمبر 2026</option>
+                  <option value="2026-11">نوفمبر 2026</option>
+                  <option value="2026-10">أكتوبر 2026</option>
+                  <option value="2027-01">يناير 2027</option>
+                  <option value="العام الدراسي 2026/2027">العام الدراسي 2026/2027</option>
+                </select>
+              </div>
+              <div>
+                <label for="headNameInput" class="block text-xs font-bold text-slate-700 mb-1">اسم مسؤول وحدة التدريب</label>
+                <input id="headNameInput" type="text" required placeholder="مثال: أ. محمد أحمد علي" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+              </div>
+              <div id="membersCountWrap">
+                <label for="membersCountInput" class="block text-xs font-bold text-slate-700 mb-1">عدد أعضاء الوحدة</label>
+                <input id="membersCountInput" type="number" min="1" max="30" value="5" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+              </div>
+            </div>
+
+            <div id="reportMetricsWrap" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="programsCountInput" class="block text-xs font-bold text-slate-700 mb-1">عدد البرامج التدريبية (المستهدفة / المنفذة)</label>
+                <input id="programsCountInput" type="number" min="0" max="100" value="3" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+              </div>
+              <div>
+                <label for="traineesCountInput" class="block text-xs font-bold text-slate-700 mb-1">عدد المعلمين المتدربين</label>
+                <input id="traineesCountInput" type="number" min="0" max="500" value="28" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+              </div>
+            </div>
+
+            <div>
+              <label for="summaryInput" class="block text-xs font-bold text-slate-700 mb-1">ملخص البيانات / الملاحظات الهامة</label>
+              <textarea id="summaryInput" rows="3" required placeholder="اكتب أسماء الأعضاء أو ملخص البرامج المنفذة وأبرز المعوقات..." class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"></textarea>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">إرفاق المستند (PDF أو صورة من الموبايل)</label>
+              <label for="docFileInput" class="flex flex-col items-center justify-center border-2 border-dashed border-emerald-300 hover:border-emerald-500 bg-emerald-50/40 rounded-2xl p-5 cursor-pointer transition text-center">
+                <i data-lucide="camera" class="w-7 h-7 text-emerald-700 mb-1.5"></i>
+                <span class="text-sm font-bold text-emerald-900">اضغط لاختيار ملف PDF أو التصوير بالكاميرا</span>
+                <span id="selectedFileLabel" class="text-xs text-slate-500 mt-1">لم يتم اختيار ملف بعد (اختياري في وضع المعاينة، ويُحفظ على Drive عند الربط)</span>
+                <input id="docFileInput" type="file" accept=".pdf,image/*" class="hidden" />
+              </label>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+              <div class="text-xs text-slate-500">سيتم توثيق وقت الإرسال تلقائيًا وإصدار رقم قيد رسمي.</div>
+              <button type="submit" class="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#0f5132] hover:bg-[#157347] text-white font-bold text-sm shadow-sm transition cursor-pointer">
+                <i data-lucide="send" class="w-4 h-4"></i>
+                <span>إرسال إلى قسم التدريب</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- School Tab: History -->
+      <div id="schoolTabHistory" class="hidden space-y-4 fade-in">
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-extrabold text-slate-800">تسليماتي وإيصالات الاستلام</h2>
+          <button id="goToSubmitBtn" type="button" class="text-xs font-bold text-emerald-700 hover:underline cursor-pointer">+ إرسال مستند جديد</button>
+        </div>
+        <div id="schoolHistoryList" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- ================= ADMIN VIEW ================= -->
+    <section id="adminView" class="hidden space-y-5 fade-in">
+      <!-- KPI Row -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between text-slate-500 text-xs font-bold">
+            <span>المدارس المسجلة</span>
+            <i data-lucide="building-2" class="w-4 h-4 text-emerald-700"></i>
+          </div>
+          <div id="kpiSchools" class="text-2xl font-extrabold text-slate-900 mt-2">0</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">بمختلف المراحل التعليمية</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between text-slate-500 text-xs font-bold">
+            <span>نسبة تسليم ديسمبر</span>
+            <i data-lucide="pie-chart" class="w-4 h-4 text-blue-600"></i>
+          </div>
+          <div id="kpiCompliance" class="text-2xl font-extrabold text-blue-700 mt-2">0%</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">من إجمالي المدارس المسجلة</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between text-slate-500 text-xs font-bold">
+            <span>قيد المراجعة</span>
+            <i data-lucide="clock" class="w-4 h-4 text-amber-600"></i>
+          </div>
+          <div id="kpiPending" class="text-2xl font-extrabold text-amber-600 mt-2">0</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">بانتظار الاعتماد أو الملاحظة</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between text-slate-500 text-xs font-bold">
+            <span>قرأوا آخر تعليمات</span>
+            <i data-lucide="eye" class="w-4 h-4 text-emerald-600"></i>
+          </div>
+          <div id="kpiReadRate" class="text-2xl font-extrabold text-emerald-700 mt-2">0</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">مدرسة أكّدت الاطّلاع</div>
+        </div>
+      </div>
+
+      <!-- Admin Sub-Tabs -->
+      <div class="flex items-center gap-2 overflow-x-auto pb-1">
+        <button data-admin-tab="submissions" type="button" class="admin-tab-btn tab-active px-4 py-2 rounded-xl text-xs sm:text-sm font-bold shrink-0 cursor-pointer">متابعة التسليمات والاعتماد</button>
+        <button data-admin-tab="instructions" type="button" class="admin-tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white border border-slate-200 text-slate-700 shrink-0 cursor-pointer">إصدار تعليمات جديدة</button>
+        <button data-admin-tab="analytics" type="button" class="admin-tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white border border-slate-200 text-slate-700 shrink-0 cursor-pointer">مؤشرات الالتزام</button>
+        <button data-admin-tab="settings" type="button" class="admin-tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white border border-slate-200 text-slate-700 shrink-0 cursor-pointer">إعدادات الربط مع البوابة</button>
+      </div>
+
+      <!-- Admin Tab: Submissions -->
+      <div id="adminTabSubmissions" class="space-y-4 fade-in">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center gap-3 justify-between">
+          <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
+            <input id="adminSearchInput" type="search" placeholder="ابحث باسم المدرسة أو رقم القيد..." class="rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm flex-1 min-w-[180px] focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+            <select id="adminStageFilter" class="rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm bg-white">
+              <option value="الكل">كل المراحل</option>
+              <option value="ابتدائي">ابتدائي</option>
+              <option value="إعدادي">إعدادي</option>
+              <option value="ثانوي عام">ثانوي عام</option>
+              <option value="تعليم فني">تعليم فني</option>
+            </select>
+            <select id="adminDocFilter" class="rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm bg-white">
+              <option value="الكل">كل المستندات</option>
+              <option value="تشكيل سنوي">تشكيل سنوي</option>
+              <option value="خطة">خطة</option>
+              <option value="تقرير شهري">تقرير شهري</option>
+            </select>
+            <select id="adminStatusFilter" class="rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm bg-white">
+              <option value="الكل">كل الحالات</option>
+              <option value="قيد المراجعة">قيد المراجعة</option>
+              <option value="معتمد">معتمد</option>
+              <option value="مطلوب تعديل">مطلوب تعديل</option>
+            </select>
+          </div>
+          <button id="exportCsvBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer">
+            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+            <span>تصدير Excel (CSV)</span>
+          </button>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-right text-xs sm:text-sm">
+              <thead class="bg-slate-50 border-b border-slate-200 text-slate-600">
+                <tr>
+                  <th class="px-4 py-3 font-bold">رقم القيد</th>
+                  <th class="px-4 py-3 font-bold">المدرسة والمرحلة</th>
+                  <th class="px-4 py-3 font-bold">المستند / الفترة</th>
+                  <th class="px-4 py-3 font-bold">المرفق</th>
+                  <th class="px-4 py-3 font-bold">الحالة</th>
+                  <th class="px-4 py-3 font-bold">إجراء</th>
+                </tr>
+              </thead>
+              <tbody id="adminSubmissionsTbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Admin Tab: Instructions -->
+      <div id="adminTabInstructions" class="hidden grid grid-cols-1 lg:grid-cols-5 gap-5 fade-in">
+        <form id="newInstructionForm" class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4 h-fit">
+          <h3 class="text-base font-extrabold text-slate-800">إصدار تعليمات / نشرة جديدة</h3>
+          <div>
+            <label for="insTitleInput" class="block text-xs font-bold text-slate-700 mb-1">عنوان التعليمات</label>
+            <input id="insTitleInput" type="text" required placeholder="مثال: موعد تسليم التقرير الشهري لشهر ديسمبر" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="insPriorityInput" class="block text-xs font-bold text-slate-700 mb-1">الأولوية</label>
+              <select id="insPriorityInput" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                <option value="عادي">عادي</option>
+                <option value="مهم">مهم</option>
+                <option value="عاجل">عاجل</option>
+              </select>
+            </div>
+            <div>
+              <label for="insStageInput" class="block text-xs font-bold text-slate-700 mb-1">المرحلة المستهدفة</label>
+              <select id="insStageInput" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                <option value="الكل">الكل</option>
+                <option value="ابتدائي">ابتدائي</option>
+                <option value="إعدادي">إعدادي</option>
+                <option value="ثانوي عام">ثانوي عام</option>
+                <option value="تعليم فني">تعليم فني</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label for="insDeadlineInput" class="block text-xs font-bold text-slate-700 mb-1">آخر موعد للتنفيذ</label>
+            <input id="insDeadlineInput" type="date" value="2026-12-28" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label for="insBodyInput" class="block text-xs font-bold text-slate-700 mb-1">نص التوجيه</label>
+            <textarea id="insBodyInput" rows="4" required placeholder="اكتب التعليمات بوضوح ليظهر فورًا لدى جميع مسؤولي وحدات التدريب..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"></textarea>
+          </div>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-[#0f5132] hover:bg-[#157347] text-white font-bold text-sm cursor-pointer">نشر التعليمات للمدارس فورًا</button>
+        </form>
+
+        <div class="lg:col-span-3 space-y-3">
+          <h3 class="text-base font-extrabold text-slate-800">التعليمات المنشورة وسجل الاطّلاع</h3>
+          <div id="adminInstructionsList" class="space-y-3"></div>
+        </div>
+      </div>
+
+      <!-- Admin Tab: Analytics -->
+      <div id="adminTabAnalytics" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-5 fade-in">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <h3 class="text-sm font-extrabold text-slate-800 mb-3">التسليمات حسب المرحلة التعليمية</h3>
+          <div class="relative h-64">
+            <canvas id="stageChart"></canvas>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <h3 class="text-sm font-extrabold text-slate-800 mb-3">توزيع حالة مراجعة المستندات</h3>
+          <div class="relative h-64">
+            <canvas id="statusChart"></canvas>
+          </div>
+        </div>
+        <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <h3 class="text-sm font-extrabold text-slate-800 mb-3">المدارس التي لم تسلّم التقرير الشهري لشهر ديسمبر 2026 بعد</h3>
+          <div id="missingSchoolsList" class="flex flex-wrap gap-2"></div>
+        </div>
+      </div>
+
+      <!-- Admin Tab: Settings -->
+      <div id="adminTabSettings" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-5 fade-in">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+          <h3 class="text-base font-extrabold text-slate-800">الربط الفعلي مع Google Sheets وDrive</h3>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            يعمل هذا التطبيق كجزء من نفس ملف Google Sheets الخاص بـ <strong>البوابة الرقمية الذكية لقسم التدريب</strong> دون التأثير على أوراق الشهادات والحضور.
+          </p>
+          <div>
+            <label for="scriptUrlInput" class="block text-xs font-bold text-slate-700 mb-1">رابط Google Apps Script Web App URL</label>
+            <input id="scriptUrlInput" type="url" dir="ltr" placeholder="https://script.google.com/macros/s/.../exec" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="saveScriptUrlBtn" type="button" class="px-4 py-2 rounded-xl bg-[#0f5132] hover:bg-[#157347] text-white text-xs font-bold cursor-pointer">حفظ الرابط وتفعيل الربط</button>
+            <button id="resetDemoBtn" type="button" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">إعادة ضبط البيانات التجريبية</button>
+          </div>
+          <p class="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-xl p-2.5">
+            ملاحظة: في وضع المعاينة الحالي لا يمكن الاتصال بخادم Google Apps Script الخاص بك مباشرة، لذا تُحفظ التعديلات محليًا في متصفحك. بعد رفع حزمة التطبيق على Netlify وإضافة الرابط أعلاه يعمل الحفظ السحابي الكامل على Google Sheets وDrive.
+          </p>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+          <h3 class="text-base font-extrabold text-slate-800">هيكل أوراق العمل الجديدة (تُضاف تلقائيًا عبر Code.gs)</h3>
+          <ul class="space-y-2 text-xs text-slate-700">
+            <li class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><strong>Schools_Training_Units:</strong> قائمة مدارس أبو قرقاص والأكواد (مشتركة مع البوابة السابقة).</li>
+            <li class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><strong>Unit_Submissions:</strong> جميع التشكيلات والخطط والتقارير الشهرية وروابط الملفات في Drive.</li>
+            <li class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><strong>Unit_Instructions:</strong> التعليمات والنشرات الصادرة من قسم التدريب.</li>
+            <li class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><strong>Instruction_Reads:</strong> سجل يوثق المدارس التي ضغطت «تم الاطّلاع» والتاريخ.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Mobile Bottom Navigation (School Mode) -->
+  <nav id="mobileBottomNav" class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 shadow-lg z-30 safe-pb">
+    <div class="grid grid-cols-3 text-center">
+      <button data-school-tab="instructions" type="button" class="school-tab-mobile py-2.5 flex flex-col items-center gap-0.5 text-[#0f5132] font-bold text-[11px] cursor-pointer">
+        <i data-lucide="megaphone" class="w-5 h-5"></i>
+        <span>التعليمات</span>
+      </button>
+      <button data-school-tab="submit" type="button" class="school-tab-mobile py-2.5 flex flex-col items-center gap-0.5 text-slate-500 font-bold text-[11px] cursor-pointer">
+        <i data-lucide="upload-cloud" class="w-5 h-5"></i>
+        <span>إرسال مستند</span>
+      </button>
+      <button data-school-tab="history" type="button" class="school-tab-mobile py-2.5 flex flex-col items-center gap-0.5 text-slate-500 font-bold text-[11px] cursor-pointer">
+        <i data-lucide="file-check-2" class="w-5 h-5"></i>
+        <span>تسليماتي</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Review Modal -->
+  <div id="reviewModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-slate-900">مراجعة المستند</h3>
+        <button id="closeReviewModalBtn" type="button" class="text-slate-400 hover:text-slate-700 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div id="reviewModalMeta" class="text-xs text-slate-600 bg-slate-50 rounded-xl p-3 border border-slate-200 space-y-1"></div>
+      <div>
+        <label for="reviewStatusSelect" class="block text-xs font-bold text-slate-700 mb-1">القرار</label>
+        <select id="reviewStatusSelect" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+          <option value="معتمد">اعتماد المستند</option>
+          <option value="مطلوب تعديل">مطلوب تعديل / استكمال</option>
+          <option value="قيد المراجعة">إبقاء قيد المراجعة</option>
+        </select>
+      </div>
+      <div>
+        <label for="reviewNoteInput" class="block text-xs font-bold text-slate-700 mb-1">ملاحظة تظهر للمدرسة</label>
+        <textarea id="reviewNoteInput" rows="3" placeholder="مثال: تم الاعتماد، شكرًا لالتزامكم — أو: برجاء استكمال توقيع مدير المدرسة..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"></textarea>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button id="cancelReviewBtn" type="button" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">إلغاء</button>
+        <button id="saveReviewBtn" type="button" class="px-5 py-2 rounded-xl bg-[#0f5132] text-white text-xs font-bold cursor-pointer">حفظ القرار</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Install App (PWA) Modal -->
+  <div id="installModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-slate-900">تثبيت تطبيق «وحدات التدريب»</h3>
+        <button id="closeInstallModalBtn" type="button" class="text-slate-400 hover:text-slate-700 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <p class="text-xs text-slate-600 leading-relaxed">بعد نشر حزمة التطبيق على Netlify، يمكن لكل مسؤول وحدة تدريب تثبيته كأيقونة تطبيق مستقلة على هاتفه أو الكمبيوتر دون متجر:</p>
+      <div class="space-y-2.5 text-xs text-slate-700">
+        <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
+          <div class="font-extrabold text-emerald-900 mb-1">📱 أندرويد (Google Chrome)</div>
+          <div>افتح رابط التطبيق ← القائمة (⋮) ← <strong>تثبيت التطبيق</strong> أو <strong>إضافة إلى الشاشة الرئيسية</strong>.</div>
+        </div>
+        <div class="p-3 rounded-xl bg-blue-50 border border-blue-200">
+          <div class="font-extrabold text-blue-900 mb-1">🍏 آيفون (Safari)</div>
+          <div>افتح الرابط ← زر المشاركة ⎙ ← <strong>إضافة إلى الشاشة الرئيسية</strong>.</div>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="font-extrabold text-slate-900 mb-1">💻 الكمبيوتر (Chrome / Edge)</div>
+          <div>اضغط أيقونة التثبيت في شريط العنوان أعلى المتصفح ليفتح كبرنامج مستقل.</div>
+        </div>
+      </div>
+      <button id="nativeInstallTriggerBtn" type="button" class="hidden w-full py-2.5 rounded-xl bg-[#0f5132] text-white font-bold text-xs cursor-pointer">تثبيت التطبيق الآن على هذا الجهاز</button>
+      <button id="okInstallModalBtn" type="button" class="w-full py-2.5 rounded-xl bg-slate-900 text-white font-bold text-xs cursor-pointer">فهمت</button>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-bold shadow-xl flex items-center gap-2"></div>
+
+  <script>
+    const STORAGE_KEY = 'aq_units_portal_state_v2';
+    const DEFAULT_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwh9_cNkm9pTGK3f-IQIMjCnTaaQ0ZIPrL_Rer0Wjne7Osqk0kQrsu9ddayYHlgda5r-Q/exec';
+    const DEFAULT_STATE = {
+      scriptUrl: DEFAULT_SCRIPT_URL,
+      schools: [
+        { id: 'SCH-01', name: 'مدرسة أبو قرقاص الابتدائية المشتركة', stage: 'ابتدائي', head: 'أ. محمود حسن إبراهيم' },
+        { id: 'SCH-02', name: 'مدرسة المنصورة الابتدائية', stage: 'ابتدائي', head: 'أ. هالة عبد الرحمن' },
+        { id: 'SCH-03', name: 'مدرسة الفكرية الإعدادية بنات', stage: 'إعدادي', head: 'أ. منى سالم محمد' },
+        { id: 'SCH-04', name: 'مدرسة أبو قرقاص الإعدادية بنين', stage: 'إعدادي', head: 'أ. خالد مصطفى أحمد' },
+        { id: 'SCH-05', name: 'مدرسة أبو قرقاص الثانوية بنين', stage: 'ثانوي عام', head: 'أ. طارق سعد الدين' },
+        { id: 'SCH-06', name: 'مدرسة الفكرية الثانوية بنات', stage: 'ثانوي عام', head: 'أ. سلوى عبد الحميد' },
+        { id: 'SCH-07', name: 'المدرسة الثانوية الصناعية بأبو قرقاص', stage: 'تعليم فني', head: 'م. أشرف يوسف علي' },
+        { id: 'SCH-08', name: 'المدرسة الثانوية التجارية المشتركة', stage: 'تعليم فني', head: 'أ. نادية كمال حسن' }
+      ],
+      instructions: [
+        {
+          id: 'INS-101',
+          createdAt: '2026-12-20 10:30',
+          title: 'آخر موعد لتسليم التقرير الشهري لشهر ديسمبر 2026',
+          priority: 'عاجل',
+          targetStage: 'الكل',
+          deadline: '2026-12-28',
+          body: 'يُرجى من جميع مسؤولي وحدات التدريب رفع التقرير الشهري لشهر ديسمبر مرفقًا بنسخة PDF معتمدة من مدير المدرسة قبل نهاية يوم 28 ديسمبر 2026، ولن تُستلم تقارير ورقية يدوية.'
+        },
+        {
+          id: 'INS-102',
+          createdAt: '2026-12-12 09:00',
+          title: 'استكمال تشكيلات وحدات التدريب للعام 2026/2027',
+          priority: 'مهم',
+          targetStage: 'الكل',
+          deadline: '2026-12-25',
+          body: 'التأكد من تحديث أسماء أعضاء وحدة التدريب وإرفاق صورة التشكيل المختوم على المنصة، مع توضيح منسق التحول الرقمي بالمدرسة.'
+        },
+        {
+          id: 'INS-103',
+          createdAt: '2026-12-05 12:15',
+          title: 'تنفيذ ورشة الذكاء الاصطناعي للمعلمين',
+          priority: 'عادي',
+          targetStage: 'ثانوي عام',
+          deadline: '2026-12-30',
+          body: 'تُدرج ورشة توظيف أدوات الذكاء الاصطناعي في إعداد الاختبارات ضمن خطة وحدة التدريب بالمدارس الثانوية خلال الشهر الجاري.'
+        }
+      ],
+      reads: [
+        { instructionId: 'INS-101', schoolId: 'SCH-01', at: '2026-12-20 11:05' },
+        { instructionId: 'INS-101', schoolId: 'SCH-03', at: '2026-12-20 14:20' },
+        { instructionId: 'INS-101', schoolId: 'SCH-05', at: '2026-12-21 09:10' },
+        { instructionId: 'INS-102', schoolId: 'SCH-01', at: '2026-12-12 10:00' }
+      ],
+      submissions: [
+        {
+          receiptId: 'AQ-2026-0012',
+          createdAt: '2026-12-21 10:15',
+          schoolId: 'SCH-01',
+          schoolName: 'مدرسة أبو قرقاص الابتدائية المشتركة',
+          stage: 'ابتدائي',
+          docType: 'تقرير شهري',
+          period: '2026-12',
+          headName: 'أ. محمود حسن إبراهيم',
+          membersCount: 5,
+          programsCount: 3,
+          traineesCount: 34,
+          summary: 'تنفيذ 3 لقاءات حول استراتيجيات التعلم النشط وإعداد ملفات الإنجاز الرقمية.',
+          fileName: 'تقرير_ديسمبر_ابوقرقاص_الابتدائية.pdf',
+          fileSize: '420 KB',
+          status: 'معتمد',
+          adminNote: 'تم الاعتماد، مجهود ممتاز.'
+        },
+        {
+          receiptId: 'AQ-2026-0013',
+          createdAt: '2026-12-21 13:40',
+          schoolId: 'SCH-03',
+          schoolName: 'مدرسة الفكرية الإعدادية بنات',
+          stage: 'إعدادي',
+          docType: 'تقرير شهري',
+          period: '2026-12',
+          headName: 'أ. منى سالم محمد',
+          membersCount: 6,
+          programsCount: 2,
+          traineesCount: 22,
+          summary: 'ورشة تطبيقية عن بنك المعرفة والتقويم التكويني لطالبات المرحلة الإعدادية.',
+          fileName: 'تقرير_ديسمبر_الفكرية_بنات.pdf',
+          fileSize: '310 KB',
+          status: 'قيد المراجعة',
+          adminNote: ''
+        },
+        {
+          receiptId: 'AQ-2026-0014',
+          createdAt: '2026-12-20 09:50',
+          schoolId: 'SCH-05',
+          schoolName: 'مدرسة أبو قرقاص الثانوية بنين',
+          stage: 'ثانوي عام',
+          docType: 'تشكيل سنوي',
+          period: 'العام الدراسي 2026/2027',
+          headName: 'أ. طارق سعد الدين',
+          membersCount: 5,
+          programsCount: 0,
+          traineesCount: 0,
+          summary: 'تشكيل وحدة التدريب للعام الدراسي الجديد برئاسة وكيل المدرسة.',
+          fileName: 'تشكيل_الثانوية_بنين.jpg',
+          fileSize: '890 KB',
+          status: 'مطلوب تعديل',
+          adminNote: 'برجاء رفع صورة التشكيل مختومة بختم المدرسة.'
+        },
+        {
+          receiptId: 'AQ-2026-0015',
+          createdAt: '2026-12-22 08:20',
+          schoolId: 'SCH-07',
+          schoolName: 'المدرسة الثانوية الصناعية بأبو قرقاص',
+          stage: 'تعليم فني',
+          docType: 'خطة',
+          period: '2026-12',
+          headName: 'م. أشرف يوسف علي',
+          membersCount: 7,
+          programsCount: 4,
+          traineesCount: 45,
+          summary: 'خطة تدريب معلمي التخصصات العملية على السلامة المهنية والوسائل الرقمية.',
+          fileName: 'خطة_التدريب_الصناعية.pdf',
+          fileSize: '540 KB',
+          status: 'قيد المراجعة',
+          adminNote: ''
+        }
+      ]
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.schools) && Array.isArray(parsed.submissions)) {
+            if (!parsed.scriptUrl) parsed.scriptUrl = DEFAULT_SCRIPT_URL;
+            return parsed;
+          }
+        }
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    let state = loadState();
+    let currentMode = 'school';
+    let currentSchoolTab = 'instructions';
+    let currentAdminTab = 'submissions';
+    let activeSchoolId = state.schools[0]?.id || 'SCH-01';
+    let reviewingReceiptId = null;
+    let stageChartInstance = null;
+    let statusChartInstance = null;
+    let deferredInstallPrompt = null;
+
+    function showToast(msg, type) {
+      const el = document.getElementById('toast');
+      el.className = 'fixed top-20 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-xl text-white text-xs sm:text-sm font-bold shadow-xl flex items-center gap-2 ' +
+        (type === 'error' ? 'bg-red-700' : 'bg-[#0f5132]');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function nowFormatted() {
+      const d = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function getStatusBadge(status) {
+      if (status === 'معتمد') return '<span class="badge-approved px-2.5 py-0.5 rounded-full text-[11px] font-bold">معتمد</span>';
+      if (status === 'مطلوب تعديل') return '<span class="badge-revision px-2.5 py-0.5 rounded-full text-[11px] font-bold">مطلوب تعديل</span>';
+      return '<span class="badge-pending px-2.5 py-0.5 rounded-full text-[11px] font-bold">قيد المراجعة</span>';
+    }
+
+    function getPriorityBadge(priority) {
+      if (priority === 'عاجل') return '<span class="px-2 py-0.5 rounded-full bg-red-100 text-red-700 text-[11px] font-bold">عاجل</span>';
+      if (priority === 'مهم') return '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">مهم</span>';
+      return '<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-bold">عادي</span>';
+    }
+
+    function populateSchoolSelect() {
+      const stage = document.getElementById('schoolStageFilter').value;
+      const select = document.getElementById('activeSchoolSelect');
+      const list = stage === 'الكل' ? state.schools : state.schools.filter(s => s.stage === stage);
+      select.innerHTML = list.map(s => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)} (${escapeHtml(s.stage)})</option>`).join('');
+      if (!list.some(s => s.id === activeSchoolId)) {
+        activeSchoolId = list[0]?.id || '';
+      }
+      select.value = activeSchoolId;
+      renderSchoolSummary();
+    }
+
+    function renderSchoolSummary() {
+      const sch = state.schools.find(s => s.id === activeSchoolId);
+      const box = document.getElementById('schoolInfoSummary');
+      if (!sch) { box.textContent = ''; return; }
+      const mySubs = state.submissions.filter(x => x.schoolId === sch.id);
+      box.innerHTML = `
+        <div class="font-extrabold">${escapeHtml(sch.head)}</div>
+        <div class="mt-0.5">المرحلة: <strong>${escapeHtml(sch.stage)}</strong> • تسليماتك: <strong>${mySubs.length}</strong></div>
+      `;
+      const headInput = document.getElementById('headNameInput');
+      if (headInput && !headInput.dataset.userEdited) {
+        headInput.value = sch.head;
+      }
+    }
+
+    function getActiveSchoolInstructions() {
+      const sch = state.schools.find(s => s.id === activeSchoolId);
+      return state.instructions.filter(ins => ins.targetStage === 'الكل' || (sch && ins.targetStage === sch.stage));
+    }
+
+    function renderSchoolInstructions() {
+      const list = getActiveSchoolInstructions();
+      const container = document.getElementById('schoolInstructionsList');
+      let unreadCount = 0;
+
+      container.innerHTML = list.map(ins => {
+        const isRead = state.reads.some(r => r.instructionId === ins.id && r.schoolId === activeSchoolId);
+        if (!isRead) unreadCount++;
+        return `
+          <article class="bg-white rounded-2xl border ${isRead ? 'border-slate-200' : 'border-emerald-400 ring-1 ring-emerald-200'} p-4 sm:p-5 shadow-sm flex flex-col justify-between gap-3">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div class="flex items-center gap-2">
+                  ${getPriorityBadge(ins.priority)}
+                  <span class="text-[11px] text-slate-500 font-semibold">${escapeHtml(ins.targetStage)}</span>
+                </div>
+                <span class="text-[11px] text-slate-400">${escapeHtml(ins.createdAt)}</span>
+              </div>
+              <h3 class="text-sm sm:text-base font-extrabold text-slate-900">${escapeHtml(ins.title)}</h3>
+              <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">${escapeHtml(ins.body)}</p>
+            </div>
+            <div class="flex items-center justify-between pt-2 border-t border-slate-100 text-xs">
+              <span class="text-amber-700 font-bold">آخر موعد: ${escapeHtml(ins.deadline || 'غير محدد')}</span>
+              ${isRead
+                ? `<span class="inline-flex items-center gap-1 text-emerald-700 font-bold"><i data-lucide="check-check" class="w-4 h-4"></i> تم الاطّلاع</span>`
+                : `<button type="button" data-read-id="${escapeHtml(ins.id)}" class="mark-read-btn px-3 py-1.5 rounded-lg bg-[#0f5132] hover:bg-[#157347] text-white font-bold transition cursor-pointer">تم الاطّلاع</button>`
+              }
+            </div>
+          </article>
+        `;
+      }).join('') || '<div class="col-span-2 text-center text-sm text-slate-400 py-10 bg-white rounded-2xl border border-slate-200">لا توجد تعليمات جديدة حاليًا.</div>';
+
+      document.getElementById('unreadBadgeDesktop').textContent = unreadCount;
+      document.querySelectorAll('.mark-read-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const insId = btn.getAttribute('data-read-id');
+          if (!state.reads.some(r => r.instructionId === insId && r.schoolId === activeSchoolId)) {
+            state.reads.push({ instructionId: insId, schoolId: activeSchoolId, at: nowFormatted() });
+            saveState();
+            renderAll();
+            showToast('تم تسجيل اطّلاع مدرستك بنجاح ✓');
+          }
+        });
+      });
+      refreshIcons();
+    }
+
+    function renderSchoolHistory() {
+      const mySubs = state.submissions.filter(s => s.schoolId === activeSchoolId);
+      const container = document.getElementById('schoolHistoryList');
+      if (!mySubs.length) {
+        container.innerHTML = '<div class="text-center text-sm text-slate-400 py-10 bg-white rounded-2xl border border-slate-200">لم تقم مدرستك بإرسال أي مستندات بعد.</div>';
+        return;
+      }
+      container.innerHTML = mySubs.map(s => `
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-mono text-xs font-extrabold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-lg">${escapeHtml(s.receiptId)}</span>
+              <span class="text-sm font-extrabold text-slate-900">${escapeHtml(s.docType)} — ${escapeHtml(s.period)}</span>
+              ${getStatusBadge(s.status)}
+            </div>
+            <p class="text-xs text-slate-600">${escapeHtml(s.summary)}</p>
+            <div class="text-[11px] text-slate-400">بتاريخ ${escapeHtml(s.createdAt)} • المرفق: ${escapeHtml(s.fileName || 'بدون مرفق')}</div>
+            ${s.adminNote ? `<div class="mt-1.5 text-xs px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-700"><strong>ملاحظة قسم التدريب:</strong> ${escapeHtml(s.adminNote)}</div>` : ''}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderAdminKpis() {
+      const total = state.schools.length;
+      const decSubmittedSchools = new Set(
+        state.submissions.filter(s => s.period === '2026-12').map(s => s.schoolId)
+      );
+      const compliance = total ? Math.round((decSubmittedSchools.size / total) * 100) : 0;
+      const pending = state.submissions.filter(s => s.status === 'قيد المراجعة').length;
+      const latestIns = state.instructions[0];
+      const readCount = latestIns ? state.reads.filter(r => r.instructionId === latestIns.id).length : 0;
+
+      document.getElementById('kpiSchools').textContent = total;
+      document.getElementById('kpiCompliance').textContent = compliance + '%';
+      document.getElementById('kpiPending').textContent = pending;
+      document.getElementById('kpiReadRate').textContent = `${readCount} / ${total}`;
+    }
+
+    function renderAdminSubmissions() {
+      const q = document.getElementById('adminSearchInput').value.trim().toLowerCase();
+      const stage = document.getElementById('adminStageFilter').value;
+      const docType = document.getElementById('adminDocFilter').value;
+      const status = document.getElementById('adminStatusFilter').value;
+
+      const filtered = state.submissions.filter(s => {
+        if (stage !== 'الكل' && s.stage !== stage) return false;
+        if (docType !== 'الكل' && s.docType !== docType) return false;
+        if (status !== 'الكل' && s.status !== status) return false;
+        if (q && !(s.schoolName.toLowerCase().includes(q) || s.receiptId.toLowerCase().includes(q) || s.headName.toLowerCase().includes(q))) return false;
+        return true;
+      });
+
+      const tbody = document.getElementById('adminSubmissionsTbody');
+      tbody.innerHTML = filtered.map(s => `
+        <tr class="hover:bg-slate-50/80 transition">
+          <td class="px-4 py-3 font-mono text-xs font-bold text-emerald-800 whitespace-nowrap">${escapeHtml(s.receiptId)}</td>
+          <td class="px-4 py-3">
+            <div class="font-bold text-slate-900">${escapeHtml(s.schoolName)}</div>
+            <div class="text-[11px] text-slate-500">${escapeHtml(s.stage)} • ${escapeHtml(s.headName)}</div>
+          </td>
+          <td class="px-4 py-3">
+            <div class="font-bold text-slate-800">${escapeHtml(s.docType)}</div>
+            <div class="text-[11px] text-slate-500">${escapeHtml(s.period)}</div>
+          </td>
+          <td class="px-4 py-3 text-xs text-slate-600">${escapeHtml(s.fileName || 'بدون مرفق')}</td>
+          <td class="px-4 py-3 whitespace-nowrap">${getStatusBadge(s.status)}</td>
+          <td class="px-4 py-3 whitespace-nowrap">
+            <button type="button" data-review-id="${escapeHtml(s.receiptId)}" class="review-btn px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold text-xs cursor-pointer">مراجعة / اعتماد</button>
+          </td>
+        </tr>
+      `).join('') || '<tr><td colspan="6" class="text-center py-8 text-slate-400 text-sm">لا توجد تسليمات مطابقة لعوامل التصفية.</td></tr>';
+
+      document.querySelectorAll('.review-btn').forEach(btn => {
+        btn.addEventListener('click', () => openReviewModal(btn.getAttribute('data-review-id')));
+      });
+    }
+
+    function renderAdminInstructions() {
+      const container = document.getElementById('adminInstructionsList');
+      container.innerHTML = state.instructions.map(ins => {
+        const targetCount = ins.targetStage === 'الكل' ? state.schools.length : state.schools.filter(s => s.stage === ins.targetStage).length;
+        const readCount = state.reads.filter(r => r.instructionId === ins.id).length;
+        const pct = targetCount ? Math.round((readCount / targetCount) * 100) : 0;
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-2">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div class="flex items-center gap-2">
+                ${getPriorityBadge(ins.priority)}
+                <span class="text-xs font-bold text-slate-700">${escapeHtml(ins.title)}</span>
+              </div>
+              <span class="text-[11px] text-slate-400">${escapeHtml(ins.createdAt)}</span>
+            </div>
+            <p class="text-xs text-slate-600">${escapeHtml(ins.body)}</p>
+            <div class="pt-2 space-y-1">
+              <div class="flex justify-between text-[11px] font-bold text-slate-600">
+                <span>مؤشر الاطّلاع (${escapeHtml(ins.targetStage)})</span>
+                <span>${readCount} من ${targetCount} مدرسة (${pct}%)</span>
+              </div>
+              <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                <div class="h-full bg-[#0f5132] rounded-full" style="width:${pct}%"></div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderAnalytics() {
+      const stages = ['ابتدائي', 'إعدادي', 'ثانوي عام', 'تعليم فني'];
+      const countsByStage = stages.map(st => state.submissions.filter(s => s.stage === st).length);
+
+      const stageCtx = document.getElementById('stageChart');
+      if (stageCtx && window.Chart) {
+        if (stageChartInstance) stageChartInstance.destroy();
+        stageChartInstance = new Chart(stageCtx, {
+          type: 'bar',
+          data: {
+            labels: stages,
+            datasets: [{
+              label: 'عدد التسليمات',
+              data: countsByStage,
+              backgroundColor: ['#0f5132', '#198754', '#d97706', '#2563eb'],
+              borderRadius: 8
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+          }
+        });
+      }
+
+      const statusLabels = ['معتمد', 'قيد المراجعة', 'مطلوب تعديل'];
+      const statusCounts = statusLabels.map(st => state.submissions.filter(s => s.status === st).length);
+      const statusCtx = document.getElementById('statusChart');
+      if (statusCtx && window.Chart) {
+        if (statusChartInstance) statusChartInstance.destroy();
+        statusChartInstance = new Chart(statusCtx, {
+          type: 'doughnut',
+          data: {
+            labels: statusLabels,
+            datasets: [{
+              data: statusCounts,
+              backgroundColor: ['#16a34a', '#f59e0b', '#dc2626']
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom' } }
+          }
+        });
+      }
+
+      const submittedIds = new Set(state.submissions.filter(s => s.period === '2026-12').map(s => s.schoolId));
+      const missing = state.schools.filter(s => !submittedIds.has(s.id));
+      const missingEl = document.getElementById('missingSchoolsList');
+      missingEl.innerHTML = missing.length
+        ? missing.map(m => `<span class="px-3 py-1.5 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs font-bold">${escapeHtml(m.name)} (${escapeHtml(m.stage)})</span>`).join('')
+        : '<span class="text-sm text-emerald-700 font-bold">ممتاز! جميع المدارس سلّمت مستندات ديسمبر.</span>';
+    }
+
+    function openReviewModal(receiptId) {
+      const sub = state.submissions.find(s => s.receiptId === receiptId);
+      if (!sub) return;
+      reviewingReceiptId = receiptId;
+      document.getElementById('reviewModalMeta').innerHTML = `
+        <div><strong>رقم القيد:</strong> ${escapeHtml(sub.receiptId)}</div>
+        <div><strong>المدرسة:</strong> ${escapeHtml(sub.schoolName)} (${escapeHtml(sub.stage)})</div>
+        <div><strong>المستند:</strong> ${escapeHtml(sub.docType)} — ${escapeHtml(sub.period)}</div>
+        <div><strong>الملخص:</strong> ${escapeHtml(sub.summary)}</div>
+        <div><strong>المرفق:</strong> ${escapeHtml(sub.fileName || 'بدون مرفق')}</div>
+      `;
+      document.getElementById('reviewStatusSelect').value = sub.status;
+      document.getElementById('reviewNoteInput').value = sub.adminNote || '';
+      document.getElementById('reviewModal').classList.remove('hidden');
+    }
+
+    function closeReviewModal() {
+      reviewingReceiptId = null;
+      document.getElementById('reviewModal').classList.add('hidden');
+    }
+
+    function switchMode(mode) {
+      currentMode = mode;
+      const isSchool = mode === 'school';
+      document.getElementById('schoolView').classList.toggle('hidden', !isSchool);
+      document.getElementById('adminView').classList.toggle('hidden', isSchool);
+      document.getElementById('mobileBottomNav').classList.toggle('hidden', !isSchool);
+
+      document.getElementById('modeSchoolBtn').className = isSchool
+        ? 'px-2.5 sm:px-3 py-1.5 rounded-lg transition cursor-pointer bg-white text-[#0f5132]'
+        : 'px-2.5 sm:px-3 py-1.5 rounded-lg transition cursor-pointer text-emerald-100 hover:text-white';
+      document.getElementById('modeAdminBtn').className = !isSchool
+        ? 'px-2.5 sm:px-3 py-1.5 rounded-lg transition cursor-pointer bg-white text-[#0f5132]'
+        : 'px-2.5 sm:px-3 py-1.5 rounded-lg transition cursor-pointer text-emerald-100 hover:text-white';
+
+      if (!isSchool && currentAdminTab === 'analytics') renderAnalytics();
+      refreshIcons();
+    }
+
+    function switchSchoolTab(tab) {
+      currentSchoolTab = tab;
+      document.getElementById('schoolTabInstructions').classList.toggle('hidden', tab !== 'instructions');
+      document.getElementById('schoolTabSubmit').classList.toggle('hidden', tab !== 'submit');
+      document.getElementById('schoolTabHistory').classList.toggle('hidden', tab !== 'history');
+
+      document.querySelectorAll('.school-tab-btn').forEach(btn => {
+        const active = btn.getAttribute('data-school-tab') === tab;
+        btn.className = active
+          ? 'school-tab-btn tab-active px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition cursor-pointer'
+          : 'school-tab-btn px-4 py-2 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100 flex items-center gap-2 transition cursor-pointer';
+      });
+      document.querySelectorAll('.school-tab-mobile').forEach(btn => {
+        const active = btn.getAttribute('data-school-tab') === tab;
+        btn.className = active
+          ? 'school-tab-mobile py-2.5 flex flex-col items-center gap-0.5 text-[#0f5132] font-bold text-[11px] cursor-pointer'
+          : 'school-tab-mobile py-2.5 flex flex-col items-center gap-0.5 text-slate-500 font-bold text-[11px] cursor-pointer';
+      });
+      refreshIcons();
+    }
+
+    function switchAdminTab(tab) {
+      currentAdminTab = tab;
+      ['submissions', 'instructions', 'analytics', 'settings'].forEach(t => {
+        document.getElementById('adminTab' + t.charAt(0).toUpperCase() + t.slice(1)).classList.toggle('hidden', t !== tab);
+      });
+      document.querySelectorAll('.admin-tab-btn').forEach(btn => {
+        const active = btn.getAttribute('data-admin-tab') === tab;
+        btn.className = active
+          ? 'admin-tab-btn tab-active px-4 py-2 rounded-xl text-xs sm:text-sm font-bold shrink-0 cursor-pointer'
+          : 'admin-tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white border border-slate-200 text-slate-700 shrink-0 cursor-pointer';
+      });
+      if (tab === 'analytics') renderAnalytics();
+      refreshIcons();
+    }
+
+    function exportCsv() {
+      const headers = ['رقم القيد', 'التاريخ', 'المدرسة', 'المرحلة', 'نوع المستند', 'الفترة', 'مسؤول الوحدة', 'الملخص', 'المرفق', 'الحالة', 'ملاحظة الإدارة'];
+      const rows = state.submissions.map(s => [
+        s.receiptId, s.createdAt, s.schoolName, s.stage, s.docType, s.period, s.headName,
+        String(s.summary || '').replace(/\n/g, ' '), s.fileName || '', s.status, s.adminNote || ''
+      ]);
+      const csv = '\uFEFF' + [headers, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'تقرير_وحدات_التدريب_أبو_قرقاص.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('تم تصدير ملف Excel (CSV) بنجاح ✓');
+    }
+
+    function refreshIcons() {
+      if (window.lucide && window.lucide.createIcons) {
+        window.lucide.createIcons();
+      }
+    }
+
+    function renderAll() {
+      renderSchoolSummary();
+      renderSchoolInstructions();
+      renderSchoolHistory();
+      renderAdminKpis();
+      renderAdminSubmissions();
+      renderAdminInstructions();
+      if (currentMode === 'admin' && currentAdminTab === 'analytics') renderAnalytics();
+      document.getElementById('scriptUrlInput').value = state.scriptUrl || '';
+    }
+
+    // Event bindings
+    document.getElementById('modeSchoolBtn').addEventListener('click', () => switchMode('school'));
+    document.getElementById('modeAdminBtn').addEventListener('click', () => switchMode('admin'));
+
+    document.querySelectorAll('.school-tab-btn, .school-tab-mobile').forEach(btn => {
+      btn.addEventListener('click', () => switchSchoolTab(btn.getAttribute('data-school-tab')));
+    });
+    document.querySelectorAll('.admin-tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchAdminTab(btn.getAttribute('data-admin-tab')));
+    });
+
+    document.getElementById('goToSubmitBtn').addEventListener('click', () => switchSchoolTab('submit'));
+    document.getElementById('schoolStageFilter').addEventListener('change', () => { populateSchoolSelect(); renderAll(); });
+    document.getElementById('activeSchoolSelect').addEventListener('change', (e) => {
+      activeSchoolId = e.target.value;
+      delete document.getElementById('headNameInput').dataset.userEdited;
+      renderAll();
+    });
+    document.getElementById('headNameInput').addEventListener('input', (e) => { e.target.dataset.userEdited = '1'; });
+
+    document.querySelectorAll('.doc-type-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const type = btn.getAttribute('data-doc-type');
+        document.getElementById('docTypeInput').value = type;
+        document.querySelectorAll('.doc-type-btn').forEach(b => {
+          b.className = b === btn
+            ? 'doc-type-btn px-3 py-1.5 rounded-lg bg-[#0f5132] text-white transition cursor-pointer'
+            : 'doc-type-btn px-3 py-1.5 rounded-lg text-slate-600 hover:bg-white transition cursor-pointer';
+        });
+        document.getElementById('membersCountWrap').classList.toggle('hidden', type !== 'تشكيل سنوي');
+        document.getElementById('reportMetricsWrap').classList.toggle('hidden', type === 'تشكيل سنوي');
+      });
+    });
+
+    document.getElementById('docFileInput').addEventListener('change', (e) => {
+      const f = e.target.files[0];
+      document.getElementById('selectedFileLabel').textContent = f
+        ? `تم اختيار: ${f.name} (${Math.max(1, Math.round(f.size / 1024))} KB)`
+        : 'لم يتم اختيار ملف بعد';
+    });
+
+    document.getElementById('submissionForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const sch = state.schools.find(s => s.id === activeSchoolId);
+      if (!sch) return;
+      const f = document.getElementById('docFileInput').files[0];
+      const serial = String(state.submissions.length + 12).padStart(4, '0');
+      const receiptId = `AQ-2026-${serial}`;
+      const newItem = {
+        receiptId,
+        createdAt: nowFormatted(),
+        schoolId: sch.id,
+        schoolName: sch.name,
+        stage: sch.stage,
+        docType: document.getElementById('docTypeInput').value,
+        period: document.getElementById('periodInput').value,
+        headName: document.getElementById('headNameInput').value.trim(),
+        membersCount: Number(document.getElementById('membersCountInput').value || 0),
+        programsCount: Number(document.getElementById('programsCountInput').value || 0),
+        traineesCount: Number(document.getElementById('traineesCountInput').value || 0),
+        summary: document.getElementById('summaryInput').value.trim(),
+        fileName: f ? f.name : '',
+        fileSize: f ? `${Math.max(1, Math.round(f.size / 1024))} KB` : '',
+        status: 'قيد المراجعة',
+        adminNote: ''
+      };
+      state.submissions.unshift(newItem);
+      saveState();
+      document.getElementById('summaryInput').value = '';
+      document.getElementById('docFileInput').value = '';
+      document.getElementById('selectedFileLabel').textContent = 'لم يتم اختيار ملف بعد';
+      renderAll();
+      switchSchoolTab('history');
+      showToast(`تم الإرسال بنجاح! رقم القيد: ${receiptId}`);
+      if (state.scriptUrl) {
+        fileToBase64(f).then(b64 => {
+          apiPost({
+            action: 'submit_doc',
+            school_id: newItem.schoolId,
+            school_name: newItem.schoolName,
+            stage: newItem.stage,
+            doc_type: newItem.docType,
+            period: newItem.period,
+            head_name: newItem.headName,
+            members_count: newItem.membersCount,
+            programs_count: newItem.programsCount,
+            trainees_count: newItem.traineesCount,
+            summary: newItem.summary,
+            file_name: newItem.fileName,
+            file_mime: f ? f.type : '',
+            file_base64: b64
+          }).then(resp => {
+            if (resp && resp.ok && resp.receipt_id) {
+              newItem.receiptId = resp.receipt_id;
+              if (resp.file_url) newItem.fileUrl = resp.file_url;
+              saveState();
+              renderAll();
+            }
+          });
+        });
+      }
+    });
+
+    document.getElementById('newInstructionForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      state.instructions.unshift({
+        id: 'INS-' + Date.now(),
+        createdAt: nowFormatted(),
+        title: document.getElementById('insTitleInput').value.trim(),
+        priority: document.getElementById('insPriorityInput').value,
+        targetStage: document.getElementById('insStageInput').value,
+        deadline: document.getElementById('insDeadlineInput').value,
+        body: document.getElementById('insBodyInput').value.trim()
+      });
+      const createdIns = state.instructions[0];
+      saveState();
+      e.target.reset();
+      document.getElementById('insDeadlineInput').value = '2026-12-28';
+      renderAll();
+      showToast('تم نشر التعليمات للمدارس فورًا ✓');
+      if (state.scriptUrl) {
+        apiPost({
+          action: 'add_instruction',
+          admin_pin: '2026',
+          title: createdIns.title,
+          priority: createdIns.priority,
+          target_stage: createdIns.targetStage,
+          deadline: createdIns.deadline,
+          body: createdIns.body
+        });
+      }
+    });
+
+    ['adminSearchInput', 'adminStageFilter', 'adminDocFilter', 'adminStatusFilter'].forEach(id => {
+      document.getElementById(id).addEventListener('input', renderAdminSubmissions);
+      document.getElementById(id).addEventListener('change', renderAdminSubmissions);
+    });
+
+    document.getElementById('exportCsvBtn').addEventListener('click', exportCsv);
+    document.getElementById('closeReviewModalBtn').addEventListener('click', closeReviewModal);
+    document.getElementById('cancelReviewBtn').addEventListener('click', closeReviewModal);
+    document.getElementById('saveReviewBtn').addEventListener('click', () => {
+      const sub = state.submissions.find(s => s.receiptId === reviewingReceiptId);
+      if (!sub) return;
+      sub.status = document.getElementById('reviewStatusSelect').value;
+      sub.adminNote = document.getElementById('reviewNoteInput').value.trim();
+      saveState();
+      closeReviewModal();
+      renderAll();
+      showToast('تم حفظ قرار المراجعة بنجاح ✓');
+      if (state.scriptUrl) {
+        apiPost({
+          action: 'review_submission',
+          admin_pin: '2026',
+          receipt_id: sub.receiptId,
+          status: sub.status,
+          admin_note: sub.adminNote
+        });
+      }
+    });
+
+    document.getElementById('saveScriptUrlBtn').addEventListener('click', () => {
+      state.scriptUrl = document.getElementById('scriptUrlInput').value.trim();
+      saveState();
+      showToast(state.scriptUrl ? 'تم حفظ رابط الربط بنجاح (يعمل بعد النشر على Netlify).' : 'تم مسح الرابط.');
+    });
+
+    document.getElementById('resetDemoBtn').addEventListener('click', () => {
+      state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      saveState();
+      populateSchoolSelect();
+      renderAll();
+      showToast('تمت إعادة ضبط البيانات التجريبية.');
+    });
+
+    // Install PWA Modal
+    document.getElementById('installAppBtn').addEventListener('click', () => {
+      document.getElementById('installModal').classList.remove('hidden');
+    });
+    document.getElementById('closeInstallModalBtn').addEventListener('click', () => document.getElementById('installModal').classList.add('hidden'));
+    document.getElementById('okInstallModalBtn').addEventListener('click', () => document.getElementById('installModal').classList.add('hidden'));
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      document.getElementById('nativeInstallTriggerBtn').classList.remove('hidden');
+    });
+    document.getElementById('nativeInstallTriggerBtn').addEventListener('click', async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      document.getElementById('nativeInstallTriggerBtn').classList.add('hidden');
+      document.getElementById('installModal').classList.add('hidden');
+    });
+
+
+    // === Live Google Sheets & Drive Sync (Apps Script Web App) ===
+    async function apiPost(payload) {
+      if (!state.scriptUrl) return null;
+      try {
+        const res = await fetch(state.scriptUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        return await res.json();
+      } catch (err) {
+        return { ok: false, error: err.message };
+      }
+    }
+
+    async function syncFromSheet() {
+      if (!state.scriptUrl) return;
+      try {
+        const res = await fetch(state.scriptUrl + '?action=bootstrap');
+        const data = await res.json();
+        if (!data || !data.ok) return;
+        if (Array.isArray(data.schools) && data.schools.length) {
+          state.schools = data.schools.map(s => ({
+            id: String(s.school_id || s.id || ''),
+            name: String(s.school_name || s.name || ''),
+            stage: String(s.stage || 'ابتدائي'),
+            head: String(s.unit_head || s.head || '')
+          })).filter(s => s.id && s.name);
+        }
+        if (Array.isArray(data.submissions)) {
+          state.submissions = data.submissions.map(r => ({
+            receiptId: String(r.receipt_id || ''),
+            createdAt: String(r.created_at || ''),
+            schoolId: String(r.school_id || ''),
+            schoolName: String(r.school_name || ''),
+            stage: String(r.stage || ''),
+            docType: String(r.doc_type || ''),
+            period: String(r.period || ''),
+            headName: String(r.head_name || ''),
+            membersCount: Number(r.members_count || 0),
+            programsCount: Number(r.programs_count || 0),
+            traineesCount: Number(r.trainees_count || 0),
+            summary: String(r.summary || ''),
+            fileName: String(r.file_name || ''),
+            fileUrl: String(r.file_url || ''),
+            status: String(r.status || 'قيد المراجعة'),
+            adminNote: String(r.admin_note || '')
+          })).filter(r => r.receiptId);
+        }
+        if (Array.isArray(data.instructions)) {
+          state.instructions = data.instructions.map(x => ({
+            id: String(x.id || ''),
+            createdAt: String(x.created_at || ''),
+            title: String(x.title || ''),
+            priority: String(x.priority || 'عادي'),
+            targetStage: String(x.target_stage || 'الكل'),
+            deadline: String(x.deadline || ''),
+            body: String(x.body || '')
+          })).filter(x => x.id);
+        }
+        if (Array.isArray(data.reads)) {
+          state.reads = data.reads.map(r => ({
+            instructionId: String(r.instruction_id || ''),
+            schoolId: String(r.school_id || ''),
+            at: String(r.read_at || '')
+          }));
+        }
+        saveState();
+        populateSchoolSelect();
+        renderAll();
+      } catch (err) {
+        // Silent fallback to local cache when offline
+      }
+    }
+
+    function fileToBase64(file) {
+      return new Promise((resolve) => {
+        if (!file) return resolve('');
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = () => resolve('');
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // Init
+    populateSchoolSelect();
+    renderAll();
+    refreshIcons();
+    syncFromSheet();
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => null));
+    }
+  </script>
+</body>
+</html>

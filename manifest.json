@@ -1,0 +1,27 @@
+{
+  "name": "وحدات التدريب – إدارة أبو قرقاص التعليمية",
+  "short_name": "وحدات التدريب",
+  "description": "تطبيق وحدات التدريب التابع للبوابة الرقمية الذكية لقسم التدريب – إدارة أبو قرقاص التعليمية لإرسال التشكيلات والخطط والتقارير الشهرية ومتابعة التعليمات.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f8fafc",
+  "theme_color": "#0f5132",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%230f5132'/%3E%3Cpath d='M96 36l56 26-56 26-56-26 56-26zm-38 40v34c0 16 17 30 38 30s38-14 38-30V76l-38 18-38-18z' fill='%23fbbf24'/%3E%3Ccircle cx='144' cy='112' r='6' fill='%23fbbf24'/%3E%3Cpath d='M144 68v40' stroke='%23fbbf24' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='96' fill='%230f5132'/%3E%3Cpath d='M256 96l148 70-148 70-148-70 148-70zm-100 106v90c0 42 45 80 100 80s100-38 100-80v-90l-100 48-100-48z' fill='%23fbbf24'/%3E%3Ccircle cx='384' cy='298' r='16' fill='%23fbbf24'/%3E%3Cpath d='M384 182v106' stroke='%23fbbf24' stroke-width='16' stroke-linecap='round'/%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
