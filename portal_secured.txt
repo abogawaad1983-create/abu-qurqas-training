@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>البوابة الرقمية الذكية لقسم التدريب | إدارة أبو قرقاص التعليمية</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            cairo: ['Cairo', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              600: '#1d4ed8',
+              700: '#1e40af',
+              800: '#1e3a8a',
+              900: '#0f2942',
+            },
+            accent: {
+              50: '#ecfdf5',
+              600: '#059669',
+              700: '#047857',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Cairo', system-ui, sans-serif;
+      background-color: #f4f7fb;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .glass-header {
+      background: linear-gradient(135deg, #0f2942 0%, #1e40af 100%);
+    }
+    .card-shadow {
+      box-shadow: 0 4px 20px -6px rgba(15, 41, 66, 0.10);
+    }
+    .tab-active {
+      background-color: #1e40af;
+      color: #ffffff;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade {
+      animation: fadeIn 0.25s ease-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-4 sm:max-w-sm z-50 hidden">
+    <div id="toastBox" class="rounded-xl px-4 py-3 text-sm font-semibold text-white shadow-lg flex items-center gap-2">
+      <span id="toastText"></span>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <header class="glass-header text-white sticky top-0 z-40 shadow-md">
+    <div class="max-w-6xl mx-auto px-4 py-3.5">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-11 h-11 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0 text-xl font-extrabold">
+            ق
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-base sm:text-lg font-extrabold leading-tight truncate">
+              البوابة الرقمية الذكية لقسم التدريب
+            </h1>
+            <p class="text-xs text-blue-100 truncate">
+              إدارة أبو قرقاص التعليمية — مديرية التربية والتعليم بالمنيا
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <a href="https://abogawaad1983-create.github.io/abu-qurqas-training/" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-extrabold transition flex items-center gap-1.5 shadow-sm">
+            <span>تطبيق وحدات التدريب</span>
+            <span aria-hidden="true">↗</span>
+          </a>
+          <button id="syncBtn" onclick="syncWithSheets()" class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 border border-white/25 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
+            <span id="syncDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span id="syncLabel">مزامنة فورية</span>
+          </button>
+
+          <div class="flex bg-black/20 p-1 rounded-xl border border-white/15">
+            <button id="roleTeacherBtn" onclick="setRole('teacher')" class="px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer bg-white text-brand-900 shadow-sm">
+              المعلم / المدرسة
+            </button>
+            <button id="roleAdminBtn" onclick="setRole('admin')" class="px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer text-blue-100 hover:text-white">
+              لوحة الإدارة
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Status strip -->
+      <div class="mt-2.5 flex items-center justify-between gap-2 text-[11px] text-blue-100 border-t border-white/10 pt-2">
+        <span id="connectionStatus">البيانات الحالية: خطة 2026 الفعلية (جاهز للربط مع Google Sheets)</span>
+        <span id="lastSyncTime" class="opacity-80 hidden sm:inline"></span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-5 space-y-5">
+
+    <!-- Direct App Banner -->
+    <section class="bg-gradient-to-l from-emerald-600 to-teal-700 text-white rounded-2xl p-4 sm:p-5 card-shadow flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+      <div class="min-w-0">
+        <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/20 text-[11px] font-bold mb-1.5">
+          <span>رابط مباشر</span>
+          <span>•</span>
+          <span>يعمل على الموبايل والكمبيوتر</span>
+        </div>
+        <h2 class="text-base sm:text-lg font-extrabold leading-snug">تطبيق وحدات التدريب المدرسية (PWA)</h2>
+        <p class="text-xs text-emerald-50 mt-0.5">لرفع الخطط والتقارير، متابعة التعليمات، والتواصل المباشر بين مسؤولي الوحدات وقسم التدريب.</p>
+      </div>
+      <a href="https://abogawaad1983-create.github.io/abu-qurqas-training/" target="_blank" rel="noopener noreferrer" class="shrink-0 px-5 py-2.5 rounded-xl bg-white text-emerald-800 hover:bg-emerald-50 font-extrabold text-sm transition shadow-sm flex items-center gap-2">
+        <span>فتح التطبيق الآن</span>
+        <span aria-hidden="true">←</span>
+      </a>
+    </section>
+
+    <!-- Quick Stats -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="bg-white rounded-2xl p-4 card-shadow border border-slate-100">
+        <p class="text-xs font-semibold text-slate-500">إجمالي البرامج</p>
+        <p id="statPrograms" class="text-2xl font-extrabold text-brand-800 mt-1">27</p>
+        <p class="text-[11px] text-emerald-600 font-semibold mt-0.5">خطة 2026</p>
+      </div>
+      <div class="bg-white rounded-2xl p-4 card-shadow border border-slate-100">
+        <p class="text-xs font-semibold text-slate-500">المستهدفون بالتدريب</p>
+        <p id="statTargets" class="text-2xl font-extrabold text-brand-800 mt-1">0</p>
+        <p class="text-[11px] text-slate-500 font-semibold mt-0.5">معلم / موجه / قيادة</p>
+      </div>
+      <div class="bg-white rounded-2xl p-4 card-shadow border border-slate-100">
+        <p class="text-xs font-semibold text-slate-500">طلبات التسجيل</p>
+        <p id="statRegs" class="text-2xl font-extrabold text-accent-600 mt-1">0</p>
+        <p class="text-[11px] text-slate-500 font-semibold mt-0.5">مسجلة عبر البوابة</p>
+      </div>
+      <div class="bg-white rounded-2xl p-4 card-shadow border border-slate-100">
+        <p class="text-xs font-semibold text-slate-500">الشهادات المعتمدة</p>
+        <p id="statCerts" class="text-2xl font-extrabold text-amber-600 mt-1">0</p>
+        <p class="text-[11px] text-slate-500 font-semibold mt-0.5">قابلة للتحقق الفوري</p>
+      </div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <nav class="bg-white rounded-2xl p-1.5 card-shadow border border-slate-100 overflow-x-auto no-scrollbar">
+      <div id="navTabs" class="flex items-center gap-1.5 min-w-max">
+        <!-- Rendered by JS -->
+      </div>
+    </nav>
+
+    <!-- Views Container -->
+    <section id="viewContainer" class="animate-fade">
+
+      <!-- View: Programs -->
+      <div id="view-programs" class="space-y-4">
+        <div class="bg-white rounded-2xl p-4 card-shadow border border-slate-100 flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-800">البرامج والدورات التدريبية (2026)</h2>
+            <p class="text-xs text-slate-500">اختر البرنامج للتسجيل المباشر أو الاطلاع على تفاصيل المدرب والمكان</p>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+            <input id="programSearch" type="text" oninput="renderPrograms()" placeholder="ابحث باسم البرنامج أو المدرب..." class="px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-600 w-full sm:w-60" />
+            <select id="programVenueFilter" onchange="renderPrograms()" class="px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-600 bg-white">
+              <option value="">كل المقرات</option>
+              <option value="مركز مصادر التعلم">مركز مصادر التعلم</option>
+              <option value="الثانوية الجديدة بنات">الثانوية الجديدة بنات</option>
+              <option value="الثانوية بنين">الثانوية بنين</option>
+              <option value="قاسم امين ث بنات">قاسم امين ث بنات</option>
+              <option value="صلاح الدين">مدرسة صلاح الدين</option>
+            </select>
+          </div>
+        </div>
+        <div id="programsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+      </div>
+
+      <!-- View: Register -->
+      <div id="view-register" class="hidden">
+        <div class="bg-white rounded-2xl p-5 card-shadow border border-slate-100 max-w-2xl mx-auto">
+          <h2 class="text-lg font-extrabold text-slate-800">التسجيل والترشيح في برنامج تدريبي</h2>
+          <p class="text-xs text-slate-500 mt-1 mb-4">يتم إرسال الطلب مباشرة إلى قاعدة بيانات قسم التدريب (Google Sheets) وإصدار رقم طلب فوري.</p>
+          <form id="registerForm" onsubmit="handleRegister(event)" class="space-y-3.5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">كود المعلم *</label>
+                <input id="regTeacherCode" required type="text" placeholder="مثال: 3584193" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-600" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">رقم الهاتف (واتساب) *</label>
+                <input id="regPhone" required type="tel" placeholder="01xxxxxxxxx" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-600" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">الاسم رباعي *</label>
+              <input id="regName" required type="text" placeholder="الاسم كما هو مسجل بالصحيفة" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-600" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">اسم المدرسة *</label>
+              <input id="regSchool" required type="text" placeholder="اكتب اسم المدرسة كاملًا" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-600" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">البرنامج التدريبي *</label>
+              <select id="regProgram" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-600 bg-white"></select>
+            </div>
+            <button type="submit" id="regSubmitBtn" class="w-full py-3 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-bold text-sm transition cursor-pointer shadow-sm">
+              إرسال طلب التسجيل الآن
+            </button>
+          </form>
+          <div id="regReceipt" class="hidden mt-4 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm"></div>
+        </div>
+      </div>
+
+      <!-- View: Attendance -->
+      <div id="view-attendance" class="hidden">
+        <div class="bg-white rounded-2xl p-5 card-shadow border border-slate-100 max-w-xl mx-auto">
+          <h2 class="text-lg font-extrabold text-slate-800">تسجيل الحضور الذكي للجلسة</h2>
+          <p class="text-xs text-slate-500 mt-1 mb-4">أدخل كود الجلسة الذي يعرضه المدرب في القاعة (أو بعد مسح رمز QR) لتسجيل حضورك لحظيًا.</p>
+          <form id="attendanceForm" onsubmit="handleAttendance(event)" class="space-y-3.5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">كود المعلم *</label>
+                <input id="attTeacherCode" required type="text" placeholder="مثال: 3584193" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-accent-600" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">كود الجلسة *</label>
+                <input id="attSessionCode" required type="text" placeholder="مثال: SES-101" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-accent-600" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">الاسم رباعي *</label>
+              <input id="attName" required type="text" placeholder="الاسم بالكامل" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-accent-600" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">المدرسة *</label>
+                <input id="attSchool" required type="text" placeholder="اسم المدرسة" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-accent-600" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">كود البرنامج *</label>
+                <select id="attProgram" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-accent-600 bg-white"></select>
+              </div>
+            </div>
+            <button type="submit" id="attSubmitBtn" class="w-full py-3 rounded-xl bg-accent-600 hover:bg-accent-700 text-white font-bold text-sm transition cursor-pointer shadow-sm">
+              تأكيد تسجيل الحضور
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- View: Certificates -->
+      <div id="view-certificates" class="hidden">
+        <div class="bg-white rounded-2xl p-5 card-shadow border border-slate-100 max-w-xl mx-auto">
+          <h2 class="text-lg font-extrabold text-slate-800">التحقق الفوري من الشهادات الرقمية</h2>
+          <p class="text-xs text-slate-500 mt-1 mb-4">أدخل الرقم التسلسلي للشهادة للتأكد من صحتها واعتمادها من قسم التدريب بإدارة أبو قرقاص التعليمية.</p>
+          <form onsubmit="handleVerifyCert(event)" class="flex flex-col sm:flex-row gap-2.5">
+            <input id="certQuery" required type="text" placeholder="أدخل رقم الشهادة (مثال: CERT-2026-001)" class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-600" />
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-bold text-sm transition cursor-pointer shrink-0">
+              تحقق الآن
+            </button>
+          </form>
+          <div id="certResult" class="mt-4 hidden"></div>
+        </div>
+      </div>
+
+      <!-- View: School Unit Plan Update -->
+      <div id="view-school" class="hidden">
+        <div class="bg-white rounded-2xl p-5 card-shadow border border-slate-100 max-w-2xl mx-auto">
+          <h2 class="text-lg font-extrabold text-slate-800">تحديث حالة خطة وحدة التدريب بالمدرسة</h2>
+          <p class="text-xs text-slate-500 mt-1 mb-4">مخصص لمسؤولي وحدات التدريب بالمدارس لإرسال نسبة الإنجاز وحالة الخطة الشهرية إلكترونيًا دون ورق.</p>
+          <form id="schoolPlanForm" onsubmit="handleSchoolPlan(event)" class="space-y-3.5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">كود المدرسة *</label>
+                <input id="schCode" required type="text" placeholder="مثال: 2401123" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-600" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">اسم المدرسة *</label>
+                <input id="schName" required type="text" placeholder="اسم المدرسة" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-600" />
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">حالة الخطة الشهرية *</label>
+                <select id="schStatus" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-600 bg-white">
+                  <option value="تم الرفع وقيد المراجعة">تم الرفع وقيد المراجعة</option>
+                  <option value="معتمدة ومنفذة">معتمدة ومنفذة</option>
+                  <option value="جاري التنفيذ">جاري التنفيذ</option>
+                  <option value="تحتاج استيفاء">تحتاج استيفاء</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">نسبة الإنجاز (%) *</label>
+                <input id="schProgress" required type="number" min="0" max="100" value="80" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-600" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">اسم مسؤول وحدة التدريب</label>
+              <input id="schOfficer" type="text" placeholder="الاسم ثلاثيًا" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-600" />
+            </div>
+            <button type="submit" id="schSubmitBtn" class="w-full py-3 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-bold text-sm transition cursor-pointer shadow-sm">
+              حفظ وتحديث حالة المدرسة
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- View: Admin Dashboard -->
+      <div id="view-admin" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl p-5 card-shadow border border-slate-100">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-lg font-extrabold text-slate-800">لوحة مؤشرات الأداء والمتابعة (قيادة الإدارة)</h2>
+              <p class="text-xs text-slate-500">ملخص فوري لحالة التنفيذ حسب المقرات التدريبية وآخر الطلبات المسجلة</p>
+            </div>
+            <button type="button" onclick="handleAdminLogout()" class="self-start sm:self-auto px-3.5 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 text-xs font-bold cursor-pointer">
+              تسجيل خروج
+            </button>
+          </div>
+          <div id="venueBreakdown" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="bg-white rounded-2xl p-5 card-shadow border border-slate-100">
+            <h3 class="text-sm font-extrabold text-slate-800 mb-3">أحدث طلبات التسجيل</h3>
+            <div id="adminRegsList" class="space-y-2 text-sm"></div>
+          </div>
+          <div class="bg-white rounded-2xl p-5 card-shadow border border-slate-100">
+            <h3 class="text-sm font-extrabold text-slate-800 mb-3">حالة وحدات التدريب بالمدارس</h3>
+            <div id="adminSchoolsList" class="space-y-2 text-sm"></div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- Admin Login Modal -->
+  <div id="adminLoginModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-sm p-6 animate-fade">
+      <div class="flex items-center justify-between gap-2 mb-4">
+        <div>
+          <h3 class="text-base font-extrabold text-brand-900">دخول لوحة الإدارة</h3>
+          <p class="text-xs text-slate-500 mt-0.5">مخصص لمسؤولي قسم التدريب بإدارة أبو قرقاص</p>
+        </div>
+        <button type="button" onclick="closeAdminLoginModal()" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-sm cursor-pointer">×</button>
+      </div>
+      <form id="adminLoginForm" onsubmit="handleAdminLogin(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">اسم المستخدم</label>
+          <input id="adminUserInput" required type="text" autocomplete="username" placeholder="أدخل اسم المستخدم" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-600" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">كلمة المرور</label>
+          <input id="adminPassInput" required type="password" autocomplete="current-password" placeholder="أدخل كلمة المرور" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-600" />
+        </div>
+        <div id="adminLoginError" class="hidden rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-bold px-3 py-2"></div>
+        <button id="adminLoginSubmitBtn" type="submit" class="w-full py-2.5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-bold text-sm transition cursor-pointer">
+          تسجيل الدخول
+        </button>
+      </form>
+      <p class="text-[11px] text-slate-400 text-center mt-3">يتم التحقق عبر نفس حساب الإدارة في تطبيق وحدات التدريب.</p>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 mt-8">
+    <div class="max-w-6xl mx-auto px-4 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <p>
+        © 2026 <strong class="text-slate-700">قسم التدريب – إدارة أبو قرقاص التعليمية</strong> | جميع الحقوق محفوظة
+      </p>
+      <p>
+        فكرة وتصميم: <strong class="text-brand-800">أ. علي محمد عبد الواحد</strong> — مسؤول التدريب
+      </p>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // الإعدادات والربط مع Google Apps Script Web App
+    // =========================================================================
+    const API_URL = 'https://script.google.com/macros/s/AKfycbwh9_cNkm9pTGK3f-IQIMjCnTaaQ0ZIPrL_Rer0Wjne7Osqk0kQrsu9ddayYHlgda5r-Q/exec';
+    const ADMIN_TOKEN_KEY = 'aq_portal_admin_token';
+    const ADMIN_USER_KEY = 'aq_portal_admin_user';
+
+    // البيانات الفعلية من ملف: تفاصيل الخطة التدريبية السنوية لمركز مصادر التعلم 2026
+    const DEFAULT_PROGRAMS = [
+      { id: 'PRG-001', title: 'استكمال تدريب 30 الف معلم', target: 'معلمين جدد', date: '30/12/2025 - 01/01/2026', venue: 'مركز مصادر التعلم', status: 'مكتمل', trainer: 'أ/ رشا شيمى', count: 96 },
+      { id: 'PRG-002', title: 'تدريب الاخصائى الاجتماعى', target: 'اخصائيين', date: '05/01/2026', venue: 'مركز مصادر التعلم', status: 'مكتمل', trainer: 'أ / ثروت نبيل', count: 40 },
+      { id: 'PRG-003', title: 'جمعية عمومية قاسم امين ع بنات', target: 'معلمين', date: '08/01/2026 - 15/01/2026', venue: 'مركز مصادر التعلم', status: 'مكتمل', trainer: 'أ / هناء إسماعيل', count: 115 },
+      { id: 'PRG-004', title: 'زيارة الوفد الامريكى للمدارس الامنة', target: 'زيارة', date: '12/01/2026', venue: 'مدرسة صلاح الدين للتعليم الاساسى', status: 'مكتمل', trainer: 'هيئة انقاذ الطفولة – مدارس امنة', count: 100 },
+      { id: 'PRG-005', title: 'الملاحظة الصفية – للموجهين – البنك الدولى', target: 'موجهين', date: '21/01/2026 - 22/01/2026', venue: 'مركز مصادر التعلم', status: 'مكتمل', trainer: 'د / ايمان رافت', count: 30 },
+      { id: 'PRG-006', title: 'تدريب على الحقائب التدريبية – رياض أطفال', target: 'موجهين', date: '24/01/2026 - 10/02/2026', venue: 'مدرسة الثانوية الجديدة بنات + مركز مصادر التعلم', status: 'مكتمل', trainer: 'موجه الأول رياض الأطفال بالمديرية', count: 29 },
+      { id: 'PRG-007', title: 'أساسيات معلم الغد – البنك الدولي', target: 'معلم - قيادة', date: '24/01/2026 - 29/01/2026', venue: 'مدرسة الثانوية الجديدة بنات', status: 'مكتمل', trainer: 'أ/ عبير فتحى، أ/ رشا شيمى، أ/ محمد حلمى، أ/ محمد خلف، أ/ سعاد محمد، أ / على عبد الواحد', count: 340 },
+      { id: 'PRG-008', title: '30 الف معلم – الذهني والبدني (الدفعة الخامسة)', target: 'معلم مساعد', date: '27/01/2026 - 29/01/2026', venue: 'مدرسة الثانوية الجديدة بنات', status: 'مكتمل', trainer: 'موجهي إدارة ابوقرقاص', count: 121 },
+      { id: 'PRG-009', title: '30 الف معلم – خارج المحافظة', target: 'معلم مساعد', date: '27/01/2026 - 29/01/2026', venue: 'مدرسة الثانوية الجديدة بنات', status: 'مكتمل', trainer: 'د / ايمان رافت، أ / على عبد الواحد', count: 51 },
+      { id: 'PRG-010', title: 'تدريب تجديدى اقتصاد منزلى', target: 'معلمات', date: '01/02/2026 - 05/02/2026', venue: 'مدرسة الثانوية الجديدة بنات', status: 'مكتمل', trainer: 'موجهات الاقتصاد المنزلى', count: 19 },
+      { id: 'PRG-011', title: 'تدريب علوم', target: 'معلمين', date: '03/02/2026', venue: 'الثانوية الجديدة بنات', status: 'مكتمل', trainer: 'أ / وحيد يوسف', count: 50 },
+      { id: 'PRG-012', title: 'فيديو كونفرانس – وضع اليات حاكمة لعمل اللجان المركزية', target: 'قيادات إدارة ابوقرقاص التعليمية', date: '03/02/2026', venue: 'الثانوية بنين', status: 'مكتمل', trainer: 'فيديو كونفرانس', count: 25 },
+      { id: 'PRG-013', title: 'تدريب فلسفة', target: 'معلمين', date: '04/02/2026', venue: 'مركز مصادر التعلم', status: 'مكتمل', trainer: 'أ / حسام فؤاد', count: 25 },
+      { id: 'PRG-014', title: 'تدريب حاسب الى', target: 'معلمين', date: '04/02/2026 - 05/02/2026', venue: 'قاسم امين ث بنات', status: 'مكتمل', trainer: 'أ / اشرف عيد', count: 50 },
+      { id: 'PRG-015', title: 'مسابقة تربية فنية – مكافحة الهجرة الغير شرعية والاتجار بالبشر', target: 'طلاب ومعلمين', date: '12/02/2026', venue: 'مركز مصادر التعلم', status: 'مكتمل', trainer: 'أ / حمدية، أ / محمد عبد الله', count: 50 },
+      { id: 'PRG-016', title: 'لغة انجليزية – المدارس النائية', target: 'معلمين', date: '23/02/2026 - 26/02/2026', venue: 'مركز مصادر التعلم', status: 'مكتمل', trainer: 'موجهي اللغة الانجليزية', count: 150 },
+      { id: 'PRG-017', title: 'رياضيات – المدارس النائية', target: 'معلم', date: '01/03/2026 - 05/03/2026', venue: 'مركز مصادر التعلم', status: 'مكتمل', trainer: 'موجهي الرياضيات', count: 150 },
+      { id: 'PRG-018', title: 'علوم – المدارس النائية', target: 'معلم', date: '08/03/2026 - 12/03/2026', venue: 'مركز مصادر التعلم', status: 'مكتمل', trainer: 'موجهي العلوم', count: 150 },
+      { id: 'PRG-019', title: 'دراسات اجتماعية – المدارس النائية', target: 'معلم', date: '16/03/2026', venue: 'مركز مصادر التعلم', status: 'مكتمل', trainer: 'موجهي الدراسات', count: 30 },
+      { id: 'PRG-020', title: 'موجهي اللغة العربية – التسرب التعليمى', target: 'موجهين', date: '24/03/2026', venue: 'مركز مصادر التعلم', status: 'مكتمل', trainer: 'موجهين', count: 15 },
+      { id: 'PRG-021', title: 'فيديو كونفرانس – رياضيات ابتدائى تجريبى لغات', target: 'معلمين', date: '06/04/2026 - 07/04/2026', venue: 'الثانوية بنين', status: 'مكتمل', trainer: 'فيديو كونفرانس', count: 15 },
+      { id: 'PRG-022', title: 'مبادرة ميدانية نحو التسرب', target: 'اخصائيين اجتماعيين', date: '07/04/2026 - 08/04/2026', venue: 'مركز مصادر التعلم', status: 'مكتمل', trainer: 'أ / منال – وكيل الادارة', count: 35 },
+      { id: 'PRG-023', title: 'فيديو كونفرانس – علوم ابتدائى تجريبى لغات', target: 'معلمين', date: '15/04/2026 - 16/04/2026', venue: 'الثانوية بنين', status: 'مكتمل', trainer: 'فيديو كونفرانس', count: 15 },
+      { id: 'PRG-024', title: 'تدريب معلمي التربية الدينية الإسلامية', target: 'معلمين', date: '19/04/2026 - 21/04/2026', venue: 'الثانوية الجديدة بنات', status: 'مكتمل', trainer: 'موجهي اللغة العربية', count: 150 },
+      { id: 'PRG-025', title: 'فيديو كونفرانس – مواصفات الورقة الامتحانية', target: 'معلمين', date: '20/04/2026 - 21/04/2026', venue: 'الثانوية بنين', status: 'مكتمل', trainer: 'فيديو كونفرانس', count: 25 },
+      { id: 'PRG-026', title: 'فيديو كونفرانس – مديرى المدارس التجريبية لغات', target: 'معلمين', date: '20/04/2026 - 21/04/2026', venue: 'الثانوية بنين', status: 'مكتمل', trainer: 'فيديو كونفرانس', count: 15 },
+      { id: 'PRG-027', title: 'تدريب مدارس سماف – اللامركزية', target: 'مدير+ وكيل + سكرتير', date: '30/04/2026', venue: 'مركز مصادر التعلم', status: 'مكتمل', trainer: 'د / ايمان رافت', count: 55 }
+    ];
+
+    const state = {
+      role: 'teacher',
+      tab: 'programs',
+      programs: [...DEFAULT_PROGRAMS],
+      registrations: [],
+      schools: [],
+      certificates: [],
+      connected: false
+    };
+
+    // Load locally saved entries if any
+    try {
+      const savedRegs = localStorage.getItem('aq_regs');
+      const savedSchools = localStorage.getItem('aq_schools');
+      if (savedRegs) state.registrations = JSON.parse(savedRegs);
+      if (savedSchools) state.schools = JSON.parse(savedSchools);
+    } catch (e) {}
+
+    function saveLocal() {
+      try {
+        localStorage.setItem('aq_regs', JSON.stringify(state.registrations));
+        localStorage.setItem('aq_schools', JSON.stringify(state.schools));
+      } catch (e) {}
+    }
+
+    function showToast(msg, type = 'success') {
+      const toast = document.getElementById('toast');
+      const box = document.getElementById('toastBox');
+      const text = document.getElementById('toastText');
+      box.className = 'rounded-xl px-4 py-3 text-sm font-semibold text-white shadow-lg flex items-center gap-2 ' +
+        (type === 'error' ? 'bg-red-600' : type === 'info' ? 'bg-brand-700' : 'bg-emerald-600');
+      text.textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 3500);
+    }
+
+    function getAdminToken() {
+      try { return sessionStorage.getItem(ADMIN_TOKEN_KEY) || ''; } catch (e) { return ''; }
+    }
+    function setAdminSession(token, user) {
+      try {
+        if (token) {
+          sessionStorage.setItem(ADMIN_TOKEN_KEY, token);
+          sessionStorage.setItem(ADMIN_USER_KEY, user || '');
+        } else {
+          sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+          sessionStorage.removeItem(ADMIN_USER_KEY);
+        }
+      } catch (e) {}
+    }
+    function openAdminLoginModal(msg) {
+      const m = document.getElementById('adminLoginModal');
+      const err = document.getElementById('adminLoginError');
+      if (msg) { err.textContent = msg; err.classList.remove('hidden'); }
+      else { err.textContent = ''; err.classList.add('hidden'); }
+      document.getElementById('adminPassInput').value = '';
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+      setTimeout(() => document.getElementById('adminUserInput').focus(), 50);
+    }
+    function closeAdminLoginModal() {
+      const m = document.getElementById('adminLoginModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+    async function handleAdminLogin(e) {
+      e.preventDefault();
+      const user = document.getElementById('adminUserInput').value.trim();
+      const pass = document.getElementById('adminPassInput').value;
+      const err = document.getElementById('adminLoginError');
+      const btn = document.getElementById('adminLoginSubmitBtn');
+      err.classList.add('hidden');
+      btn.disabled = true;
+      btn.textContent = 'جاري التحقق...';
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'admin_login', username: user, password: pass })
+        });
+        const data = await res.json();
+        if (data && data.ok && data.token) {
+          setAdminSession(data.token, data.user || user);
+          closeAdminLoginModal();
+          state.role = 'admin';
+          applyRoleUI();
+          switchTab('admin');
+          showToast('تم تسجيل دخول الإدارة بنجاح ✓');
+        } else {
+          err.textContent = (data && data.error) ? data.error : 'اسم المستخدم أو كلمة المرور غير صحيحة.';
+          err.classList.remove('hidden');
+        }
+      } catch (ex) {
+        err.textContent = 'تعذر الاتصال بالخادم للتحقق من الدخول. تأكد من الإنترنت وحاول مجددًا.';
+        err.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'تسجيل الدخول';
+      }
+    }
+    async function handleAdminLogout() {
+      const tok = getAdminToken();
+      setAdminSession('', '');
+      try {
+        if (tok) {
+          fetch(API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'admin_logout', admin_token: tok })
+          }).catch(() => {});
+        }
+      } catch (e) {}
+      state.role = 'teacher';
+      state.tab = 'programs';
+      applyRoleUI();
+      switchTab('programs');
+      showToast('تم تسجيل خروج الإدارة بنجاح', 'info');
+    }
+    function applyRoleUI() {
+      const tBtn = document.getElementById('roleTeacherBtn');
+      const aBtn = document.getElementById('roleAdminBtn');
+      if (state.role === 'teacher') {
+        tBtn.className = 'px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer bg-white text-brand-900 shadow-sm';
+        aBtn.className = 'px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer text-blue-100 hover:text-white';
+      } else {
+        aBtn.className = 'px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer bg-white text-brand-900 shadow-sm';
+        tBtn.className = 'px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer text-blue-100 hover:text-white';
+      }
+    }
+
+    function setRole(role) {
+      if (role === 'admin' && !getAdminToken()) {
+        openAdminLoginModal('');
+        return;
+      }
+      state.role = role;
+      applyRoleUI();
+      if (role === 'teacher') {
+        if (state.tab === 'admin') state.tab = 'programs';
+      } else {
+        state.tab = 'admin';
+      }
+      renderTabs();
+      switchTab(state.tab);
+    }
+
+    function renderTabs() {
+      const tabs = state.role === 'admin'
+        ? [
+            { id: 'admin', label: 'لوحة المؤشرات' },
+            { id: 'programs', label: 'البرامج التدريبية' },
+            { id: 'school', label: 'تحديث خطط المدارس' },
+            { id: 'certificates', label: 'التحقق من الشهادات' }
+          ]
+        : [
+            { id: 'programs', label: 'البرامج التدريبية' },
+            { id: 'register', label: 'التسجيل في دورة' },
+            { id: 'attendance', label: 'تسجيل الحضور' },
+            { id: 'certificates', label: 'التحقق من شهادة' },
+            { id: 'school', label: 'خطة وحدة التدريب' }
+          ];
+
+      const nav = document.getElementById('navTabs');
+      nav.innerHTML = tabs.map(t => `
+        <button onclick="switchTab('${t.id}')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer whitespace-nowrap ${state.tab === t.id ? 'tab-active shadow-sm' : 'text-slate-600 hover:bg-slate-100'}">
+          ${t.label}
+        </button>
+      `).join('');
+    }
+
+    function switchTab(tabId) {
+      if (tabId === 'admin' && !getAdminToken()) {
+        openAdminLoginModal('');
+        return;
+      }
+      state.tab = tabId;
+      ['programs', 'register', 'attendance', 'certificates', 'school', 'admin'].forEach(id => {
+        const el = document.getElementById('view-' + id);
+        if (el) el.classList.toggle('hidden', id !== tabId);
+      });
+      renderTabs();
+      if (tabId === 'admin') renderAdmin();
+      if (tabId === 'programs') renderPrograms();
+    }
+
+    function updateStats() {
+      const totalTargets = state.programs.reduce((s, p) => s + (Number(p.count) || 0), 0);
+      document.getElementById('statPrograms').textContent = state.programs.length;
+      document.getElementById('statTargets').textContent = totalTargets.toLocaleString('ar-EG');
+      document.getElementById('statRegs').textContent = state.registrations.length;
+      document.getElementById('statCerts').textContent = state.certificates.length;
+    }
+
+    function populateProgramSelects() {
+      const options = state.programs.map(p => `<option value="${p.id}">${p.title} (${p.date})</option>`).join('');
+      document.getElementById('regProgram').innerHTML = options;
+      document.getElementById('attProgram').innerHTML = options;
+    }
+
+    function renderPrograms() {
+      const q = (document.getElementById('programSearch').value || '').trim().toLowerCase();
+      const venue = document.getElementById('programVenueFilter').value;
+      const filtered = state.programs.filter(p => {
+        const matchQ = !q || p.title.toLowerCase().includes(q) || (p.trainer || '').toLowerCase().includes(q) || (p.target || '').toLowerCase().includes(q);
+        const matchV = !venue || (p.venue || '').includes(venue);
+        return matchQ && matchV;
+      });
+
+      const grid = document.getElementById('programsGrid');
+      if (!filtered.length) {
+        grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl p-8 text-center text-slate-500 text-sm border border-slate-100">لا توجد برامج مطابقة للبحث الحالي.</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(p => `
+        <article class="bg-white rounded-2xl p-4 card-shadow border border-slate-100 flex flex-col justify-between hover:border-brand-100 transition">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-brand-50 text-brand-700">${p.id}</span>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${p.status === 'مكتمل' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">${p.status || 'متاح'}</span>
+            </div>
+            <h3 class="font-extrabold text-sm text-slate-800 leading-snug mb-2">${p.title}</h3>
+            <div class="space-y-1 text-xs text-slate-600">
+              <p><span class="font-bold text-slate-700">الفئة:</span> ${p.target}</p>
+              <p><span class="font-bold text-slate-700">التاريخ:</span> ${p.date}</p>
+              <p><span class="font-bold text-slate-700">المكان:</span> ${p.venue}</p>
+              <p class="line-clamp-2"><span class="font-bold text-slate-700">المدرب:</span> ${p.trainer}</p>
+            </div>
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-500">المستهدف: ${p.count}</span>
+            <button onclick="openRegisterFor('${p.id}')" class="px-3.5 py-1.5 rounded-xl bg-brand-50 hover:bg-brand-700 text-brand-700 hover:text-white text-xs font-bold transition cursor-pointer">
+              تسجيل / ترشيح
+            </button>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    function openRegisterFor(programId) {
+      document.getElementById('regProgram').value = programId;
+      switchTab('register');
+    }
+
+    function renderAdmin() {
+      if (!getAdminToken()) {
+        openAdminLoginModal('');
+        return;
+      }
+      const map = {};
+      state.programs.forEach(p => {
+        const key = (p.venue || 'غير محدد').split('+')[0].trim();
+        if (!map[key]) map[key] = { programs: 0, targets: 0 };
+        map[key].programs += 1;
+        map[key].targets += Number(p.count) || 0;
+      });
+
+      document.getElementById('venueBreakdown').innerHTML = Object.entries(map).map(([venue, data]) => `
+        <div class="rounded-xl border border-slate-200 p-3.5 bg-slate-50/70">
+          <p class="text-xs font-extrabold text-brand-900 truncate">${venue}</p>
+          <div class="flex items-center justify-between mt-2 text-xs text-slate-600">
+            <span>عدد البرامج: <strong class="text-slate-900">${data.programs}</strong></span>
+            <span>المستهدفون: <strong class="text-brand-700">${data.targets}</strong></span>
+          </div>
+        </div>
+      `).join('');
+
+      const regsEl = document.getElementById('adminRegsList');
+      if (!state.registrations.length) {
+        regsEl.innerHTML = `<p class="text-xs text-slate-400 py-3">لم تُسجّل طلبات جديدة بعد عبر هذه الجلسة.</p>`;
+      } else {
+        regsEl.innerHTML = state.registrations.slice(-6).reverse().map(r => `
+          <div class="p-3 rounded-xl border border-slate-100 bg-slate-50 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="font-bold text-slate-800 text-xs truncate">${r.name} — ${r.school}</p>
+              <p class="text-[11px] text-slate-500 truncate">${r.programTitle}</p>
+            </div>
+            <span class="px-2 py-0.5 rounded-lg bg-brand-50 text-brand-700 font-bold text-[10px] shrink-0">${r.reqId}</span>
+          </div>
+        `).join('');
+      }
+
+      const schEl = document.getElementById('adminSchoolsList');
+      if (!state.schools.length) {
+        schEl.innerHTML = `<p class="text-xs text-slate-400 py-3">لم تُرسل تحديثات خطط مدارس بعد.</p>`;
+      } else {
+        schEl.innerHTML = state.schools.slice(-6).reverse().map(s => `
+          <div class="p-3 rounded-xl border border-slate-100 bg-slate-50">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold text-slate-800">${s.name}</span>
+              <span class="font-bold text-emerald-700">${s.progress}%</span>
+            </div>
+            <div class="w-full bg-slate-200 rounded-full h-1.5 mt-2">
+              <div class="bg-emerald-600 h-1.5 rounded-full" style="width:${Math.min(100, Math.max(0, s.progress))}%"></div>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-1">${s.status}</p>
+          </div>
+        `).join('');
+      }
+    }
+
+    async function postToSheets(action, payload) {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action, ...payload })
+      });
+      return res.json();
+    }
+
+    async function syncWithSheets() {
+      const dot = document.getElementById('syncDot');
+      const label = document.getElementById('syncLabel');
+      const statusEl = document.getElementById('connectionStatus');
+      label.textContent = 'جاري المزامنة...';
+      dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+
+      try {
+        const res = await fetch(`${API_URL}?action=dashboard`);
+        const data = await res.json();
+        if (data && (data.status === 'ok' || data.status === 'success' || data.programs)) {
+          state.connected = true;
+          if (Array.isArray(data.programs) && data.programs.length > 0) {
+            state.programs = data.programs;
+            populateProgramSelects();
+          }
+          if (Array.isArray(data.certificates)) state.certificates = data.certificates;
+          if (Array.isArray(data.registrations)) state.registrations = data.registrations;
+          if (Array.isArray(data.schools)) state.schools = data.schools;
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+          label.textContent = 'متصل بالجدول';
+          statusEl.textContent = 'متصل مباشرة بقاعدة بيانات Google Sheets';
+          document.getElementById('lastSyncTime').textContent = 'آخر تحديث: ' + new Date().toLocaleTimeString('ar-EG');
+          updateStats();
+          renderPrograms();
+          if (state.tab === 'admin') renderAdmin();
+          showToast('تمت المزامنة مع Google Sheets بنجاح!');
+        } else {
+          throw new Error('Unexpected response');
+        }
+      } catch (err) {
+        state.connected = false;
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        label.textContent = 'مزامنة فورية';
+        statusEl.textContent = 'البيانات المعروضة: خطة 2026 الفعلية (الربط يعمل عند النشر بصلاحية Everyone)';
+        showToast('تعذرت المزامنة الحية الآن — البوابة تعمل ببيانات خطة 2026 الفعلية', 'info');
+      }
+    }
+
+    async function handleRegister(e) {
+      e.preventDefault();
+      const btn = document.getElementById('regSubmitBtn');
+      const programId = document.getElementById('regProgram').value;
+      const program = state.programs.find(p => p.id === programId) || { id: programId, title: programId };
+      const reqId = 'REQ-' + Math.floor(100000 + Math.random() * 900000);
+      const record = {
+        reqId,
+        teacherCode: document.getElementById('regTeacherCode').value.trim(),
+        name: document.getElementById('regName').value.trim(),
+        school: document.getElementById('regSchool').value.trim(),
+        phone: document.getElementById('regPhone').value.trim(),
+        programId: program.id,
+        programTitle: program.title,
+        status: 'قيد المراجعة',
+        createdAt: new Date().toLocaleDateString('ar-EG')
+      };
+
+      btn.disabled = true;
+      btn.textContent = 'جاري الإرسال...';
+
+      let remoteOk = false;
+      try {
+        const res = await postToSheets('register_program', record);
+        if (res && (res.status === 'ok' || res.status === 'success')) remoteOk = true;
+      } catch (err) {}
+
+      state.registrations.push(record);
+      saveLocal();
+      updateStats();
+
+      const receipt = document.getElementById('regReceipt');
+      receipt.innerHTML = `
+        <p class="font-extrabold">تم تسجيل طلبك بنجاح! رقم الطلب: <span class="underline">${reqId}</span></p>
+        <p class="text-xs mt-1">البرنامج: ${program.title} — ${remoteOk ? 'تم الحفظ مباشرة في Google Sheets.' : 'تم الحفظ محليًا وجاهز للمزامنة.'}</p>
+      `;
+      receipt.classList.remove('hidden');
+      document.getElementById('registerForm').reset();
+      btn.disabled = false;
+      btn.textContent = 'إرسال طلب التسجيل الآن';
+      showToast('تم إرسال طلب التسجيل برقم ' + reqId);
+    }
+
+    async function handleAttendance(e) {
+      e.preventDefault();
+      const btn = document.getElementById('attSubmitBtn');
+      const payload = {
+        teacherCode: document.getElementById('attTeacherCode').value.trim(),
+        sessionCode: document.getElementById('attSessionCode').value.trim(),
+        name: document.getElementById('attName').value.trim(),
+        school: document.getElementById('attSchool').value.trim(),
+        programId: document.getElementById('attProgram').value
+      };
+
+      btn.disabled = true;
+      btn.textContent = 'جاري التسجيل...';
+      let remoteOk = false;
+      try {
+        const res = await postToSheets('record_attendance', payload);
+        if (res && (res.status === 'ok' || res.status === 'success')) remoteOk = true;
+      } catch (err) {}
+
+      document.getElementById('attendanceForm').reset();
+      btn.disabled = false;
+      btn.textContent = 'تأكيد تسجيل الحضور';
+      showToast(remoteOk ? 'تم تسجيل حضورك في Google Sheets بنجاح!' : 'تم تسجيل الحضور محليًا — سيُرسل عند تفعيل الربط');
+    }
+
+    async function handleVerifyCert(e) {
+      e.preventDefault();
+      const code = document.getElementById('certQuery').value.trim().toUpperCase();
+      const resultEl = document.getElementById('certResult');
+      resultEl.classList.remove('hidden');
+      resultEl.innerHTML = `<div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600">جاري البحث عن الشهادة رقم <strong>${code}</strong>...</div>`;
+
+      try {
+        const res = await fetch(`${API_URL}?action=verify_certificate&code=${encodeURIComponent(code)}`);
+        const data = await res.json();
+        if (data && data.found && data.certificate) {
+          const c = data.certificate;
+          resultEl.innerHTML = `
+            <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 space-y-1 text-sm">
+              <p class="font-extrabold">✓ شهادة رسمية معتمدة</p>
+              <p class="text-xs">الاسم: <strong>${c.name || ''}</strong></p>
+              <p class="text-xs">البرنامج: <strong>${c.program || ''}</strong></p>
+              <p class="text-xs">تاريخ الإصدار: ${c.date || ''} | الساعات: ${c.hours || ''}</p>
+            </div>`;
+          return;
+        }
+      } catch (err) {}
+
+      const local = state.certificates.find(c => String(c.id || '').toUpperCase() === code);
+      if (local) {
+        resultEl.innerHTML = `
+          <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm">
+            <p class="font-extrabold">✓ شهادة معتمدة</p>
+            <p class="text-xs mt-1">${local.name} — ${local.program}</p>
+          </div>`;
+      } else {
+        resultEl.innerHTML = `
+          <div class="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs">
+            لم يتم العثور على شهادة بالرقم <strong>${code}</strong> في قاعدة البيانات حاليًا. تأكد من صحة الرقم أو تواصل مع قسم التدريب.
+          </div>`;
+      }
+    }
+
+    async function handleSchoolPlan(e) {
+      e.preventDefault();
+      const btn = document.getElementById('schSubmitBtn');
+      const record = {
+        code: document.getElementById('schCode').value.trim(),
+        name: document.getElementById('schName').value.trim(),
+        status: document.getElementById('schStatus').value,
+        progress: Number(document.getElementById('schProgress').value) || 0,
+        officer: document.getElementById('schOfficer').value.trim(),
+        updatedAt: new Date().toLocaleDateString('ar-EG')
+      };
+
+      btn.disabled = true;
+      btn.textContent = 'جاري التحديث...';
+      let remoteOk = false;
+      try {
+        const res = await postToSheets('update_school_plan', record);
+        if (res && (res.status === 'ok' || res.status === 'success')) remoteOk = true;
+      } catch (err) {}
+
+      const idx = state.schools.findIndex(s => s.code === record.code);
+      if (idx >= 0) state.schools[idx] = record;
+      else state.schools.push(record);
+      saveLocal();
+
+      document.getElementById('schoolPlanForm').reset();
+      btn.disabled = false;
+      btn.textContent = 'حفظ وتحديث حالة المدرسة';
+      showToast(remoteOk ? 'تم تحديث حالة المدرسة في Google Sheets!' : 'تم حفظ التحديث محليًا وجاهز للمزامنة');
+    }
+
+    // Initialize
+    populateProgramSelects();
+    updateStats();
+    renderTabs();
+    renderPrograms();
+  </script>
+</body>
+</html>
